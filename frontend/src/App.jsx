@@ -5,34 +5,34 @@ import LeadTable from "./components/LeadTable";
 import LeadDrawer from "./components/LeadDrawer";
 import SettingsModal from "./components/SettingsModal";
 
-// [key, label, active-tab classes, inactive dot colour]
-const FILTERS = [
-  ["ALL", "All", "border-brand-600 bg-brand-600 text-white shadow-brand-600/30", "bg-brand-500"],
-  ["AUTO_QUALIFIED", "Auto-qualified", "border-sage-600 bg-sage-600 text-white shadow-sage-600/30", "bg-sage-500"],
-  ["NEEDS_REVIEW", "Needs review", "border-ochre-500 bg-ochre-500 text-white shadow-ochre-500/30", "bg-ochre-500"],
-  ["APPROVED", "Approved", "border-steel-600 bg-steel-600 text-white shadow-steel-600/30", "bg-steel-500"],
-  ["REJECTED", "Rejected", "border-crimson-600 bg-crimson-600 text-white shadow-crimson-600/30", "bg-crimson-500"],
+// Status filters, shown Slack-style as #channels: [key, channel name, topic, dot colour]
+const CHANNELS = [
+  ["ALL", "all-leads", "Every lead, newest first", "bg-brand-500"],
+  ["AUTO_QUALIFIED", "auto-qualified", "Verified business leads, delivered to the webhook automatically", "bg-sage-500"],
+  ["NEEDS_REVIEW", "needs-review", "Leads waiting for a human decision: inspect, edit, approve or reject", "bg-ochre-500"],
+  ["APPROVED", "approved", "Approved by a reviewer and delivered to the webhook", "bg-steel-500"],
+  ["REJECTED", "rejected", "Spam, gibberish, or no actionable request", "bg-wine-500"],
 ];
 
-// One-line feature chips under the header subtitle: [label, colours]
+// Feature one-liners (sidebar "Features" section)
 const FEATURES = [
-  ["⚡ Groq-powered LLM extraction", "border-brand-200 bg-brand-50 text-brand-700"],
-  ["🧾 Schema-validated, no hallucinations", "border-plum-200 bg-plum-50 text-plum-700"],
-  ["🌐 Live DNS/MX & website checks", "border-sage-200 bg-sage-50 text-sage-700"],
-  ["⚖️ Deterministic routing", "border-steel-200 bg-steel-50 text-steel-700"],
-  ["👤 Human review queue", "border-ochre-200 bg-ochre-50 text-ochre-700"],
-  ["🔗 Webhooks with retry", "border-crimson-200 bg-crimson-50 text-crimson-700"],
-  ["🛡️ SSRF-safe", "border-ink-300 bg-ink-50 text-ink-700"],
+  ["⚡", "Groq-powered LLM extraction"],
+  ["🧾", "Schema-validated, no hallucinations"],
+  ["🌐", "Live DNS/MX & website checks"],
+  ["⚖️", "Deterministic routing"],
+  ["👤", "Human review queue"],
+  ["🔗", "Webhooks with retry"],
+  ["🛡️", "SSRF-safe"],
 ];
 
-// [label, count key, card classes, value colour]
-const STATS = [
-  ["Total leads", "ALL", "border-brand-400 from-brand-50", "text-brand-700"],
-  ["Auto-qualified", "AUTO_QUALIFIED", "border-sage-400 from-sage-50", "text-sage-700"],
-  ["Awaiting review", "NEEDS_REVIEW", "border-ochre-400 from-ochre-50", "text-ochre-700"],
-  ["Approved", "APPROVED", "border-steel-400 from-steel-50", "text-steel-700"],
-  ["Rejected", "REJECTED", "border-crimson-400 from-crimson-50", "text-crimson-700"],
-];
+function useTheme() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || "dark");
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("theme", theme); } catch { /* private mode */ }
+  }, [theme]);
+  return [theme, () => setTheme((t) => (t === "dark" ? "light" : "dark"))];
+}
 
 export default function App() {
   const [filter, setFilter] = useState("ALL");
@@ -41,9 +41,10 @@ export default function App() {
   const [data, setData] = useState({ items: [], counts: {}, total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [openId, setOpenId] = useState(null);
+  // ?lead=<id> deep-links straight to a lead's trace (shareable link to one lead)
+  const [openId, setOpenId] = useState(() => new URLSearchParams(window.location.search).get("lead"));
   const [showSettings, setShowSettings] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [theme, toggleTheme] = useTheme();
 
   useEffect(() => { const t = setTimeout(() => setDebounced(query), 300); return () => clearTimeout(t); }, [query]);
 
@@ -65,110 +66,59 @@ export default function App() {
     return () => clearInterval(t);
   }, [refresh]);
 
-  const endpoint = `${window.location.origin}/api/ingest`;
-  const copyEndpoint = async () => {
-    try {
-      await navigator.clipboard.writeText(endpoint);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch { /* clipboard unavailable */ }
-  };
-  const c = data.counts || {};
+  const counts = data.counts || {};
+  const channel = CHANNELS.find(([key]) => key === filter) || CHANNELS[0];
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-3 z-30 mx-auto mt-3 max-w-7xl px-5">
-        <div className="card-accent border-flow flex items-center justify-between gap-4 px-5 py-3 backdrop-blur-md [--fill:rgb(255_255_255/0.88)]">
-          <div className="flex items-center gap-3">
-            <div className="group flex h-11 w-11 items-center justify-center rounded-xl border-2 border-brand-200 bg-white shadow-md shadow-brand-600/15 transition-transform duration-300 hover:-rotate-6 hover:scale-105">
-              <img src="/app-icon.png" alt="" className="h-8 w-8 drop-shadow-sm" />
+    <div className="flex h-screen overflow-hidden">
+      <Sidebar
+        counts={counts} filter={filter} onFilter={setFilter} online={!error}
+        theme={theme} onToggleTheme={toggleTheme}
+        onWebhook={() => setShowSettings(true)} exportHref={api.exportUrl(filter, debounced)}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* channel header */}
+        <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-ink-200 bg-surface px-5 py-3">
+          <div className="min-w-0 flex-1">
+            <h1 className="flex items-center gap-1.5 text-lg font-black text-ink-900">
+              <span className="text-ink-500">#</span>{channel[1]}
+              <span className="ml-1 rounded-md border border-ink-300 px-1.5 text-xs font-bold text-ink-600 tabular-nums">{counts[filter] ?? 0}</span>
+            </h1>
+            <p className="truncate text-xs text-ink-600">{channel[2]}</p>
+          </div>
+          {/* mobile: channels as a dropdown (sidebar is hidden below md) */}
+          <select className="input w-auto md:hidden" value={filter} onChange={(e) => setFilter(e.target.value)}>
+            {CHANNELS.map(([key, name]) => <option key={key} value={key}>#{name} ({counts[key] ?? 0})</option>)}
+          </select>
+          <div className="relative">
+            <svg className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-ink-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clipRule="evenodd" />
+            </svg>
+            <input className="input w-56 pl-8" placeholder={`Search #${channel[1]}`} value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+          <button className="btn-ghost md:hidden" onClick={toggleTheme} aria-label="Toggle theme">{theme === "dark" ? "☀" : "☾"}</button>
+          <button className="btn-ghost md:hidden" onClick={() => setShowSettings(true)}>Webhook</button>
+        </header>
+
+        <main className="flex-1 overflow-y-auto">
+          <div className="grid gap-5 p-5 xl:grid-cols-[380px_1fr]">
+            <div className="xl:sticky xl:top-0 xl:self-start">
+              <IntakePanel onIngested={refresh} onOpenLead={setOpenId} />
             </div>
-            <div>
-              <h1 className="bg-gradient-to-r from-brand-700 via-plum-600 to-crimson-600 bg-clip-text text-xl leading-tight font-extrabold tracking-tight text-transparent">
-                ShallNotPass
-              </h1>
-              <p className="text-xs text-ink-500 italic">You shall not pass… unless you're a qualified lead.</p>
-              <ul className="mt-1.5 hidden flex-wrap gap-1.5 md:flex">
-                {FEATURES.map(([label, cls]) => (
-                  <li key={label}
-                    className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold whitespace-nowrap transition-transform duration-200 hover:-translate-y-px ${cls}`}>
-                    {label}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button onClick={copyEndpoint} title="Copy webhook endpoint"
-              className="group hidden items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1.5 font-mono text-[11px] text-brand-800 transition-all duration-200 hover:-translate-y-px hover:border-brand-400 hover:shadow-md md:flex">
-              <span className="rounded bg-crimson-600 px-1.5 py-0.5 font-sans text-[10px] font-bold text-white">POST</span>
-              /api/ingest
-              <span className="text-brand-400 transition-colors group-hover:text-brand-700">{copied ? "copied ✓" : "copy"}</span>
-            </button>
-            <a className="btn-ghost" href="/docs" target="_blank" rel="noreferrer">API docs</a>
-            <button className="btn-primary group" onClick={() => setShowSettings(true)}>
-              <svg className="h-4 w-4 transition-transform duration-500 group-hover:rotate-90" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fillRule="evenodd" d="M7.84 1.804A1 1 0 0 1 8.82 1h2.36a1 1 0 0 1 .98.804l.331 1.652a6.993 6.993 0 0 1 1.929 1.115l1.598-.54a1 1 0 0 1 1.186.447l1.18 2.044a1 1 0 0 1-.205 1.251l-1.267 1.113a7.047 7.047 0 0 1 0 2.228l1.267 1.113a1 1 0 0 1 .206 1.25l-1.18 2.045a1 1 0 0 1-1.187.447l-1.598-.54a6.993 6.993 0 0 1-1.929 1.115l-.33 1.652a1 1 0 0 1-.98.804H8.82a1 1 0 0 1-.98-.804l-.331-1.652a6.993 6.993 0 0 1-1.929-1.115l-1.598.54a1 1 0 0 1-1.186-.447l-1.18-2.044a1 1 0 0 1 .205-1.251l1.267-1.114a7.05 7.05 0 0 1 0-2.227L1.821 7.773a1 1 0 0 1-.206-1.25l1.18-2.045a1 1 0 0 1 1.187-.447l1.598.54A6.992 6.992 0 0 1 7.51 3.456l.33-1.652ZM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" clipRule="evenodd" />
-              </svg>
-              Webhook
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-5 py-6">
-        <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {STATS.map(([label, key, cls, valueCls], i) => (
-            <button key={key} onClick={() => setFilter(key)} style={{ animationDelay: `${i * 50}ms` }}
-              className={`animate-fade-up rounded-2xl border-2 bg-gradient-to-br to-white px-4 py-3 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg ${cls} ${
-                filter === key ? "ring-2 ring-offset-2 ring-offset-[#f5f7fc] ring-brand-300" : ""}`}>
-              <div className="text-[11px] font-semibold tracking-wide text-ink-600 uppercase">{label}</div>
-              <div className={`mt-1 text-2xl font-bold tracking-tight tabular-nums ${valueCls}`}>{c[key] ?? 0}</div>
-            </button>
-          ))}
-        </div>
-
-        <div className="grid gap-5 lg:grid-cols-[380px_1fr]">
-          <div className="lg:sticky lg:top-36 lg:self-start">
-            <IntakePanel onIngested={refresh} onOpenLead={setOpenId} />
-          </div>
-
-          <section className="card-accent min-w-0 animate-fade-up overflow-hidden" style={{ animationDelay: "80ms" }}>
-            <div className="flex flex-wrap items-center gap-3 border-b-2 border-brand-100 bg-ink-50/60 p-3">
-              <nav className="flex flex-wrap gap-1.5">
-                {FILTERS.map(([key, label, active, dot]) => (
-                  <button key={key} onClick={() => setFilter(key)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-semibold transition-all duration-200 hover:-translate-y-px ${
-                      filter === key ? `${active} shadow-md` : "border-ink-300 bg-white text-ink-600 hover:border-ink-400 hover:text-ink-900 hover:shadow-sm"}`}>
-                    {filter !== key && <span className={`h-2 w-2 rounded-full ${dot}`} />}
-                    {label}
-                    <span className={`rounded-md px-1.5 py-px text-[11px] tabular-nums ${filter === key ? "bg-white/25" : "bg-ink-100 text-ink-500"}`}>
-                      {c[key] ?? 0}
-                    </span>
-                  </button>
-                ))}
-              </nav>
-              <div className="ml-auto flex gap-2">
-                <div className="relative">
-                  <svg className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-brand-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clipRule="evenodd" />
-                  </svg>
-                  <input className="input w-52 pl-8" placeholder="Search leads…" value={query} onChange={(e) => setQuery(e.target.value)} />
-                </div>
-                <a className="btn-ghost group" href={api.exportUrl(filter, debounced)}>
-                  <svg className="h-4 w-4 text-crimson-600 transition-transform duration-200 group-hover:translate-y-0.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z" />
-                    <path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" />
-                  </svg>
-                  Export CSV
-                </a>
+            <section className="card-accent min-w-0 animate-fade-up overflow-hidden" style={{ animationDelay: "60ms" }}>
+              <div className="flex items-center justify-between border-b border-ink-200 px-4 py-2.5">
+                <span className="text-sm font-bold text-ink-900">
+                  {data.total} lead{data.total === 1 ? "" : "s"}{debounced && <span className="font-normal text-ink-600"> matching “{debounced}”</span>}
+                </span>
+                <a className="btn-ghost py-1 text-xs" href={api.exportUrl(filter, debounced)}>⇩ Export CSV</a>
               </div>
-            </div>
-            {error && <p className="m-3 rounded-lg border-2 border-wine-400 bg-wine-50 px-3 py-2 text-sm text-wine-700">Could not load leads: {error}</p>}
-            <LeadTable items={data.items} loading={loading} onOpen={setOpenId} selectedId={openId} />
-          </section>
-        </div>
-      </main>
+              {error && <p className="m-3 rounded-lg border-2 border-wine-400 bg-wine-50 px-3 py-2 text-sm text-wine-700">Could not load leads: {error}</p>}
+              <LeadTable items={data.items} loading={loading} onOpen={setOpenId} selectedId={openId} />
+            </section>
+          </div>
+        </main>
+      </div>
 
       {openId && <LeadDrawer leadId={openId} onClose={() => setOpenId(null)} onChanged={refresh} />}
       {showSettings && (
@@ -177,4 +127,92 @@ export default function App() {
       )}
     </div>
   );
+}
+
+function Sidebar({ counts, filter, onFilter, online, theme, onToggleTheme, onWebhook, exportHref }) {
+  const [copied, setCopied] = useState(false);
+  const copyEndpoint = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/api/ingest`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch { /* clipboard unavailable */ }
+  };
+
+  return (
+    <aside className="hidden w-64 shrink-0 flex-col bg-side text-side-fg md:flex">
+      {/* workspace header */}
+      <div className="border-b border-side-border bg-side-top px-4 pt-4 pb-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm transition-transform duration-300 hover:-rotate-6 hover:scale-105">
+            <img src="/app-icon.png" alt="" className="h-7 w-7" />
+          </span>
+          <div className="min-w-0">
+            <div className="truncate text-[17px] font-black tracking-tight">ShallNotPass</div>
+            <div className="flex items-center gap-1.5 text-[11px] text-side-muted">
+              <span className={`h-2 w-2 rounded-full ${online ? "bg-sage-500" : "bg-wine-500 animate-pulse-dot"}`} />
+              {online ? "API online" : "API unreachable"}
+            </div>
+          </div>
+        </div>
+        <p className="mt-2 text-[11.5px] leading-snug text-side-muted italic">You shall not pass… unless you're a qualified lead.</p>
+        <button onClick={copyEndpoint} title="Copy webhook endpoint"
+          className="mt-3 flex w-full items-center justify-between rounded-md border border-side-border px-2.5 py-1.5 font-mono text-[11px] text-side-muted transition-colors hover:bg-side-hover hover:text-side-fg">
+          <span><span className="mr-1.5 rounded bg-crimson-500 px-1 py-px font-sans text-[10px] font-bold text-white">POST</span>/api/ingest</span>
+          <span>{copied ? "copied ✓" : "copy"}</span>
+        </button>
+      </div>
+
+      <nav className="flex-1 overflow-y-auto px-2 py-3 text-[15px]">
+        <SectionTitle>Channels</SectionTitle>
+        {CHANNELS.map(([key, name, , dot]) => {
+          const active = filter === key;
+          const n = counts[key] ?? 0;
+          const attention = key === "NEEDS_REVIEW" && n > 0;
+          return (
+            <button key={key} onClick={() => onFilter(key)}
+              className={`group mb-px flex w-full items-center gap-2 rounded-md px-2.5 py-1 text-left transition-colors ${
+                active ? "bg-side-active font-bold text-white" : attention ? "font-bold text-side-fg hover:bg-side-hover" : "text-side-muted hover:bg-side-hover hover:text-side-fg"}`}>
+              <span className="w-3 text-center opacity-70">#</span>
+              <span className="flex-1 truncate">{name}</span>
+              {attention && !active ? (
+                <span className="rounded-full bg-crimson-500 px-1.5 text-[11px] font-black text-white">{n}</span>
+              ) : (
+                <span className="flex items-center gap-1.5 text-[11px] tabular-nums opacity-80">
+                  <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />{n}
+                </span>
+              )}
+            </button>
+          );
+        })}
+
+        <SectionTitle>Tools</SectionTitle>
+        <SideItem icon="⚙" onClick={onWebhook}>Webhook settings</SideItem>
+        <SideItem icon="⇩" href={exportHref}>Export this channel</SideItem>
+        <SideItem icon="📄" href="/docs" external>API docs</SideItem>
+        <SideItem icon={theme === "dark" ? "☀" : "☾"} onClick={onToggleTheme}>
+          {theme === "dark" ? "Light mode" : "Dark mode"}
+        </SideItem>
+
+        <SectionTitle>Features</SectionTitle>
+        <ul className="space-y-0.5 px-2.5 pb-2 text-[12.5px] text-side-muted">
+          {FEATURES.map(([icon, label]) => (
+            <li key={label} className="flex items-center gap-2"><span className="w-4 text-center">{icon}</span>{label}</li>
+          ))}
+        </ul>
+      </nav>
+    </aside>
+  );
+}
+
+function SectionTitle({ children }) {
+  return <div className="mt-3 mb-1 px-2.5 text-[12px] font-bold tracking-wide text-side-muted uppercase first:mt-0">{children}</div>;
+}
+
+function SideItem({ icon, children, onClick, href, external }) {
+  const cls = "mb-px flex w-full items-center gap-2 rounded-md px-2.5 py-1 text-left text-side-muted transition-colors hover:bg-side-hover hover:text-side-fg";
+  const body = <><span className="w-3 text-center">{icon}</span><span className="truncate">{children}</span></>;
+  return href
+    ? <a className={cls} href={href} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}>{body}</a>
+    : <button className={cls} onClick={onClick}>{body}</button>;
 }

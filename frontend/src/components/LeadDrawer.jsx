@@ -72,8 +72,8 @@ export default function LeadDrawer({ leadId, onClose, onChanged }) {
 
   return (
     <div className="fixed inset-0 z-40 flex animate-fade-in justify-end bg-ink-900/25 backdrop-blur-[2px]" onClick={onClose}>
-      <aside className="card-accent m-2 h-[calc(100%-1rem)] w-full max-w-2xl animate-slide-in overflow-y-auto shadow-2xl [--fill:#f5f7fc]" onClick={(ev) => ev.stopPropagation()}>
-        <header className="sticky top-0 z-10 border-b-2 border-brand-200 bg-white/90 px-6 pt-5 pb-4 backdrop-blur-md">
+      <aside className="card-accent m-2 h-[calc(100%-1rem)] w-full max-w-2xl animate-slide-in overflow-y-auto shadow-2xl [--fill:var(--color-canvas)]" onClick={(ev) => ev.stopPropagation()}>
+        <header className="sticky top-0 z-10 border-b-2 border-brand-200 bg-surface/90 px-6 pt-5 pb-4 backdrop-blur-md">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="truncate text-base font-semibold tracking-tight text-ink-900">
@@ -119,16 +119,16 @@ export default function LeadDrawer({ leadId, onClose, onChanged }) {
 
           {lead && <>
             <Section title="Routing reason" delay={0}>
-              <p className={`rounded-xl border-2 bg-white px-4 py-3 leading-relaxed text-ink-800 shadow-sm ${STATUS_BORDER[lead.status] || "border-brand-500"}`}>{lead.routing_reason}</p>
+              <p className={`rounded-xl border-2 bg-surface px-4 py-3 leading-relaxed text-ink-800 shadow-sm ${STATUS_BORDER[lead.status] || "border-brand-500"}`}>{lead.routing_reason}</p>
             </Section>
 
             <Section title={`Raw input · ${lead.source}${lead.external_id ? ` · ${lead.external_id}` : ""}`} delay={40}>
-              <pre className="max-h-48 overflow-auto rounded-xl border-2 border-brand-800 bg-[#121a33] p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-[#e6e3da] shadow-inner">{lead.raw_text}</pre>
+              <pre className="max-h-48 overflow-auto rounded-xl border border-ink-300 bg-code p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-code-fg shadow-inner">{lead.raw_text}</pre>
             </Section>
 
             <Section title={reviewable ? "Extracted fields · editable" : "Extracted fields"} delay={80}>
               {form && (
-                <div className={`grid grid-cols-2 gap-3 rounded-xl border bg-white p-4 shadow-sm ${reviewable ? "border-ochre-200 ring-2 ring-ochre-100" : "border-ink-200"}`}>
+                <div className={`grid grid-cols-2 gap-3 rounded-xl border bg-surface p-4 shadow-sm ${reviewable ? "border-ochre-200 ring-2 ring-ochre-100" : "border-ink-200"}`}>
                   {EDITABLE.map((k) => (
                     <Field key={k} label={k.replace("_", " ")} missing={lead.extracted?.missing_fields?.includes(k)}>
                       <input className="input" value={form[k]} disabled={!reviewable}
@@ -186,14 +186,14 @@ export default function LeadDrawer({ leadId, onClose, onChanged }) {
             </Section>
 
             <Section title="Execution trace" delay={160}>
-              <div className="rounded-xl border-2 border-brand-200 bg-white p-4 shadow-sm">
+              <div className="rounded-xl border-2 border-brand-200 bg-surface p-4 shadow-sm">
               {/* the vertical line inside is the timeline connector, not a border */}
               <ol className="relative ml-1 space-y-3 border-l-2 border-dashed border-brand-200 pl-5">
                 {lead.trace.map((t, i) => (
                   <li key={i} className="relative">
-                    <span className={`absolute top-2 -left-[27px] h-3 w-3 rounded-full ring-4 ring-white ${t.ok ? "bg-sage-500" : "bg-wine-500"}`} />
-                    <details className="group rounded-lg border border-transparent transition-colors open:border-brand-200 open:bg-white open:shadow-sm">
-                      <summary className="cursor-pointer list-none rounded-lg border border-transparent px-2 py-1 select-none hover:border-ink-200 hover:bg-white">
+                    <span className={`absolute top-2 -left-[27px] h-3 w-3 rounded-full ring-4 ring-surface ${t.ok ? "bg-sage-500" : "bg-wine-500"}`} />
+                    <details className="group rounded-lg border border-transparent transition-colors open:border-brand-200 open:bg-surface open:shadow-sm">
+                      <summary className="cursor-pointer list-none rounded-lg border border-transparent px-2 py-1 select-none hover:border-ink-200 hover:bg-surface">
                         <span className="font-medium text-ink-800">{STAGE_LABEL[t.stage] || t.stage}</span>
                         <span className="ml-2 text-xs text-ink-400">{fmtTime(t.at)}{t.duration_ms != null ? ` · ${t.duration_ms} ms` : ""}</span>
                         <TraceHint t={t} />
@@ -212,7 +212,7 @@ export default function LeadDrawer({ leadId, onClose, onChanged }) {
               ) : (
                 <ul className="space-y-2">
                   {lead.webhook_deliveries.map((d, i) => (
-                    <li key={i} className={`rounded-xl border-2 bg-white p-3 text-xs shadow-sm ${d.success ? "border-sage-300" : "border-wine-300"}`}>
+                    <li key={i} className={`rounded-xl border-2 bg-surface p-3 text-xs shadow-sm ${d.success ? "border-sage-300" : "border-wine-300"}`}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className={`font-bold ${d.success ? "text-sage-700" : "text-wine-700"}`}>
                           {d.success ? `✓ Delivered · HTTP ${d.status_code}` : `✕ ${d.error || `HTTP ${d.status_code}`}`}
@@ -259,14 +259,14 @@ function JsonBlock({ title, data }) {
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ }
   };
   return (
-    <details className="group mt-2 rounded-xl border-2 border-brand-200 bg-white">
+    <details className="group mt-2 rounded-xl border-2 border-brand-200 bg-surface">
       <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-semibold text-brand-700 select-none hover:bg-brand-50">
         <span><span className="inline-block transition-transform duration-200 group-open:rotate-90">▸</span> {title}</span>
         <button className="rounded-md border border-brand-200 px-2 py-0.5 text-[11px] font-medium text-brand-700 transition-colors hover:bg-brand-100" onClick={copy}>
           {copied ? "Copied ✓" : "Copy"}
         </button>
       </summary>
-      <pre className="max-h-72 overflow-auto rounded-b-xl border-t-2 border-brand-100 bg-[#121a33] p-3 font-mono text-[11px] leading-relaxed text-[#e6e3da]">{text}</pre>
+      <pre className="max-h-72 overflow-auto rounded-b-xl border-t-2 border-brand-100 bg-code p-3 font-mono text-[11px] leading-relaxed text-code-fg">{text}</pre>
     </details>
   );
 }
@@ -295,7 +295,7 @@ function Field({ label, missing, children }) {
 function Flag({ label, ok, yes, no }) {
   const style = ok == null ? "text-ink-400" : ok ? "text-sage-700" : "text-wine-700";
   const dot = ok == null ? "bg-ink-300" : ok ? "bg-sage-500" : "bg-wine-500";
-  const box = ok == null ? "border-ink-200 bg-white" : ok ? "border-sage-200 bg-sage-50" : "border-wine-200 bg-wine-50";
+  const box = ok == null ? "border-ink-200 bg-surface" : ok ? "border-sage-200 bg-sage-50" : "border-wine-200 bg-wine-50";
   return (
     <div className={`rounded-xl border p-3 transition-transform duration-200 hover:-translate-y-0.5 ${box}`}>
       <div className="text-[11px] font-medium text-ink-600">{label}</div>

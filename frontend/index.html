@@ -9,7 +9,16 @@
     <link rel="apple-touch-icon" href="/app-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script>
+      // Apply the saved theme before first paint (dark by default) so the page never flashes white.
+      // ?theme=light|dark in the URL overrides (handy for sharing a link in a given theme).
+      try {
+        var q = new URLSearchParams(location.search).get("theme");
+        if (q === "light" || q === "dark") localStorage.setItem("theme", q);
+        document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark";
+      } catch (e) { document.documentElement.dataset.theme = "dark"; }
+    </script>
   </head>
   <body class="font-sans text-ink-800 antialiased">
     <div id="root"></div>

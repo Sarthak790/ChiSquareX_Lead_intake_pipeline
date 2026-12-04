@@ -14,8 +14,8 @@ const INTENT = {
   UNKNOWN: "border-ink-200 bg-ink-50 text-ink-600",
 };
 const AVATAR = [
-  "from-brand-500 to-brand-700",
-  "from-crimson-500 to-crimson-700",
+  "from-brand-500 to-brand-600",
+  "from-crimson-500 to-crimson-600",
   "from-plum-500 to-brand-600",
   "from-sage-500 to-brand-600",
   "from-ochre-500 to-crimson-600",
@@ -39,7 +39,7 @@ function Avatar({ name }) {
   const initials = (name || "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const hue = AVATAR[[...(name || "?")].reduce((a, ch) => a + ch.charCodeAt(0), 0) % AVATAR.length];
   return (
-    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${hue} text-[11px] font-bold text-white shadow-sm ring-2 ring-white`}>
+    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${hue} text-[11px] font-bold text-white shadow-sm ring-2 ring-surface`}>
       {initials}
     </span>
   );
@@ -83,7 +83,6 @@ export default function LeadTable({ items, loading, onOpen, selectedId }) {
             <th className="px-3 py-2.5">Confidence</th>
             <th className="px-3 py-2.5">Status</th>
             <th className="px-3 py-2.5 text-center" title="Outbound webhook">Hook</th>
-            <th className="px-3 py-2.5">Why</th>
           </tr>
         </thead>
         <tbody>
@@ -95,13 +94,18 @@ export default function LeadTable({ items, loading, onOpen, selectedId }) {
                 className={`animate-fade-up cursor-pointer border-b border-ink-200 align-top transition-colors duration-150 ${
                   selected ? "bg-brand-50 outline-2 -outline-offset-2 outline-brand-500" : "hover:bg-brand-50/60 hover:outline-2 hover:-outline-offset-2 hover:outline-crimson-400"}`}>
                 <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
+                  {/* Slack-message layout: avatar, bold sender + timestamp, then the routing reason as the message */}
+                  <div className="flex items-start gap-3">
                     <Avatar name={l.company_name || l.contact_name || l.email} />
                     <div className="min-w-0">
-                      <div className="truncate font-medium text-ink-900">
-                        {l.company_name || l.contact_name || <span className="font-normal text-ink-400 italic">Unknown sender</span>}
+                      <div className="flex items-baseline gap-2">
+                        <span className="truncate font-bold text-ink-900">
+                          {l.company_name || l.contact_name || <span className="font-normal text-ink-500 italic">Unknown sender</span>}
+                        </span>
+                        <span className="shrink-0 text-[11px] text-ink-500">{fmtTime(l.created_at)}</span>
                       </div>
-                      <div className="truncate text-xs text-ink-500">{l.email || "no email"} · {l.source} · {fmtTime(l.created_at)}</div>
+                      <div className="truncate text-xs text-ink-500">{l.email || "no email"} · {l.source}</div>
+                      <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-ink-700">{l.routing_reason}</p>
                     </div>
                   </div>
                 </td>
@@ -114,7 +118,6 @@ export default function LeadTable({ items, loading, onOpen, selectedId }) {
                 <td className="px-3 py-3"><Confidence value={l.confidence_score} /></td>
                 <td className="px-3 py-3"><StatusBadge status={l.status} /></td>
                 <td className="px-3 py-3 text-center"><WebhookIcon webhook={l.webhook} status={l.status} /></td>
-                <td className="max-w-xs px-3 py-3 text-xs leading-relaxed text-ink-600"><span className="line-clamp-2">{l.routing_reason}</span></td>
               </tr>
             );
           })}

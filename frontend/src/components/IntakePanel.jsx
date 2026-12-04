@@ -25,9 +25,9 @@ export default function IntakePanel({ onIngested, onOpenLead }) {
   const [tab, setTab] = useState("single");
   return (
     <div className="card-accent animate-fade-up overflow-hidden">
-      <div className="border-b border-brand-100 bg-gradient-to-r from-brand-50 via-white to-crimson-50">
+      <div className="border-b border-brand-100 bg-gradient-to-r from-brand-50 via-surface to-crimson-50">
         <div className="flex items-center gap-2.5 px-5 pt-5">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-brand-200 bg-white text-brand-600 shadow-sm">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-brand-200 bg-surface text-brand-600 shadow-sm">
             <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" /></svg>
           </span>
           <div>
@@ -105,7 +105,7 @@ function SingleLead({ onIngested, onOpenLead }) {
 
       {error && <p className="animate-pop rounded-lg border-2 border-wine-400 bg-wine-50 px-3 py-2 text-sm text-wine-700">{error}</p>}
       {result && (
-        <div className={`animate-pop space-y-2 rounded-xl border-2 bg-white p-3.5 text-sm shadow-sm ${STATUS_BORDER[result.status] || "border-ink-300"}`}>
+        <div className={`animate-pop space-y-2 rounded-xl border-2 bg-surface p-3.5 text-sm shadow-sm ${STATUS_BORDER[result.status] || "border-ink-300"}`}>
           <div className="flex items-center justify-between gap-2">
             <StatusBadge status={result.status} />
             {result.duplicate && <span className="text-xs font-medium text-plum-700">Duplicate of an existing lead</span>}

@@ -65,7 +65,7 @@ export default function CsvUpload({ onIngested, onOpenLead }) {
           dragging ? "scale-[1.01] border-crimson-400 bg-crimson-50" : "border-brand-300 bg-brand-50/40 hover:border-brand-500 hover:bg-brand-50"}`}>
         <input ref={inputRef} type="file" accept=".csv,text/csv" className="hidden"
           onChange={(e) => setFile(e.target.files[0] || null)} />
-        <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-crimson-500 text-white shadow-md ring-2 ring-white transition-transform duration-300 group-hover:-translate-y-1">
+        <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-crimson-500 text-white shadow-md ring-2 ring-surface transition-transform duration-300 group-hover:-translate-y-1">
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path d="M9.25 13.25a.75.75 0 0 0 1.5 0V4.636l2.955 3.129a.75.75 0 0 0 1.09-1.03l-4.25-4.5a.75.75 0 0 0-1.09 0l-4.25 4.5a.75.75 0 1 0 1.09 1.03L9.25 4.636v8.614Z" />
             <path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" />

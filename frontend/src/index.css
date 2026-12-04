@@ -1,146 +1,288 @@
 @import "tailwindcss";
 
-/* ------------------------------------------------------------------ design tokens */
+/* ==================================================================================
+   Theming: every colour is a CSS variable. The @theme block holds the LIGHT values
+   (Slack light: aubergine sidebar, white panes). [data-theme="dark"] swaps them for
+   Slack's dark palette. Utilities like bg-ink-50 / text-brand-700 reference the
+   variables, so components re-theme without per-element dark: classes.
+
+   Dark-scale convention (per hue): 50-200 = tints for backgrounds/borders,
+   500 = vivid base, 600 = solid fill under white text (same in both themes),
+   700-900 = light shades for text on dark backgrounds.
+   ================================================================================== */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Lato", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* crisp cool neutrals */
-  --color-ink-50: #f8fafc;
-  --color-ink-100: #f1f5f9;
-  --color-ink-200: #e2e8f0;
-  --color-ink-300: #cbd5e1;
-  --color-ink-400: #94a3b8;
-  --color-ink-500: #64748b;
-  --color-ink-600: #475569;
-  --color-ink-700: #334155;
-  --color-ink-800: #1e293b;
-  --color-ink-900: #0f172a;
+  /* semantic surfaces */
+  --color-canvas: #f8f8f8;
+  --color-surface: #ffffff;
+  --color-raised: #ffffff;
+  --color-code: #1d1c1d;
+  --color-code-fg: #e8e8e8;
+  /* Slack sidebar */
+  --color-side: #3f0e40;
+  --color-side-top: #350d36;
+  --color-side-fg: #ffffff;
+  --color-side-muted: #cfc3cf;
+  --color-side-hover: rgb(255 255 255 / 0.1);
+  --color-side-active: #1164a3;
+  --color-side-border: #522653;
 
-  /* primary: royal blue */
-  --color-brand-50: #eff5ff;
-  --color-brand-100: #dbe8ff;
-  --color-brand-200: #bfd5ff;
-  --color-brand-300: #93b8fd;
-  --color-brand-400: #5f91f8;
-  --color-brand-500: #3b6ef0;
-  --color-brand-600: #2553d9;
-  --color-brand-700: #1d42b5;
-  --color-brand-800: #1c388f;
-  --color-brand-900: #1c3371;
+  /* Slack greys */
+  --color-ink-50: #f8f8f8;
+  --color-ink-100: #f2f2f2;
+  --color-ink-200: #e8e8e8;
+  --color-ink-300: #dddddd;
+  --color-ink-400: #b0b0b0;
+  --color-ink-500: #868686;
+  --color-ink-600: #616061;
+  --color-ink-700: #454245;
+  --color-ink-800: #2c2a2e;
+  --color-ink-900: #1d1c1d;
 
-  /* secondary accent: crimson red */
-  --color-crimson-50: #fff1f2;
-  --color-crimson-100: #ffe0e3;
-  --color-crimson-200: #fec5cb;
-  --color-crimson-300: #fd9aa5;
-  --color-crimson-400: #f8667a;
-  --color-crimson-500: #ef3b55;
-  --color-crimson-600: #dc1e3f;
-  --color-crimson-700: #b91535;
+  /* Slack blue (primary accent, selection) */
+  --color-brand-50: #e8f2fa;
+  --color-brand-100: #d2e6f5;
+  --color-brand-200: #a7cde9;
+  --color-brand-300: #74b0dc;
+  --color-brand-400: #3f8fc9;
+  --color-brand-500: #1d75b8;
+  --color-brand-600: #1264a3;
+  --color-brand-700: #0b4c80;
+  --color-brand-800: #083a63;
+  --color-brand-900: #062b4a;
 
-  --color-gold-300: #fcd34d;
+  /* Slack red (secondary accent) */
+  --color-crimson-50: #fdeef3;
+  --color-crimson-100: #fbd9e4;
+  --color-crimson-200: #f6b0c7;
+  --color-crimson-300: #ef7fa2;
+  --color-crimson-400: #e84f7f;
+  --color-crimson-500: #e01e5a;
+  --color-crimson-600: #c01650;
+  --color-crimson-700: #9a1141;
+  --color-crimson-800: #740c31;
+  --color-crimson-900: #4f0821;
 
-  /* status hues */
-  --color-sage-50: #ecfdf5;
-  --color-sage-100: #d1fae5;
-  --color-sage-200: #a7f3d0;
-  --color-sage-500: #10b981;
-  --color-sage-600: #059669;
-  --color-sage-700: #047857;
-  --color-ochre-50: #fffbeb;
-  --color-ochre-100: #fef3c7;
-  --color-ochre-200: #fde68a;
-  --color-ochre-500: #f59e0b;
-  --color-ochre-600: #d97706;
-  --color-ochre-700: #b45309;
-  --color-steel-50: #eef2ff;
-  --color-steel-100: #e0e7ff;
-  --color-steel-200: #c7d2fe;
-  --color-steel-500: #6366f1;
-  --color-steel-600: #4f46e5;
-  --color-steel-700: #4338ca;
-  --color-wine-50: #fef2f2;
-  --color-wine-100: #fee2e2;
-  --color-wine-200: #fecaca;
-  --color-wine-500: #ef4444;
-  --color-wine-600: #dc2626;
-  --color-wine-700: #b91c1c;
-  --color-plum-50: #faf5ff;
-  --color-plum-100: #f3e8ff;
-  --color-plum-200: #e9d5ff;
-  --color-plum-500: #a855f7;
-  --color-plum-600: #9333ea;
-  --color-plum-700: #7e22ce;
+  /* status: Slack green (auto-qualified / success) */
+  --color-sage-50: #e9f8f1;
+  --color-sage-100: #d1f0e2;
+  --color-sage-200: #a6e2c7;
+  --color-sage-300: #73d0a7;
+  --color-sage-400: #45c08c;
+  --color-sage-500: #2eb67d;
+  --color-sage-600: #007a5a;
+  --color-sage-700: #006149;
+  --color-sage-800: #004a37;
+  --color-sage-900: #003325;
 
-  --animate-fade-up: fade-up 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  /* status: Slack yellow (needs review) */
+  --color-ochre-50: #fdf7e8;
+  --color-ochre-100: #fbefd0;
+  --color-ochre-200: #f7dea0;
+  --color-ochre-300: #f2cb6b;
+  --color-ochre-400: #efbe4a;
+  --color-ochre-500: #ecb22e;
+  --color-ochre-600: #b7870f;
+  --color-ochre-700: #8f6100;
+  --color-ochre-800: #6b4800;
+  --color-ochre-900: #4a3200;
+
+  /* status: Slack cyan (approved) */
+  --color-steel-50: #eaf8fd;
+  --color-steel-100: #d4f1fb;
+  --color-steel-200: #a8e3f7;
+  --color-steel-300: #74d3f3;
+  --color-steel-400: #4fcaf1;
+  --color-steel-500: #36c5f0;
+  --color-steel-600: #1585ad;
+  --color-steel-700: #10759a;
+  --color-steel-800: #0b5774;
+  --color-steel-900: #073a4e;
+
+  /* status: red (rejected / errors) */
+  --color-wine-50: #fdecec;
+  --color-wine-100: #fbd5d5;
+  --color-wine-200: #f5aaaa;
+  --color-wine-300: #ee7b7b;
+  --color-wine-400: #e65555;
+  --color-wine-500: #de3b3b;
+  --color-wine-600: #c02a2a;
+  --color-wine-700: #9b1f1f;
+  --color-wine-800: #741717;
+  --color-wine-900: #4e0f0f;
+
+  /* Slack aubergine (duplicates, partnership) */
+  --color-plum-50: #f6eef7;
+  --color-plum-100: #ecdcee;
+  --color-plum-200: #d8b7dc;
+  --color-plum-300: #bd89c3;
+  --color-plum-400: #9f5ca8;
+  --color-plum-500: #7c3085;
+  --color-plum-600: #611f69;
+  --color-plum-700: #4a154b;
+  --color-plum-800: #3f0e40;
+  --color-plum-900: #2c0a2d;
+
+  --color-gold-300: #ecb22e;
+
+  --animate-fade-up: fade-up 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-fade-in: fade-in 0.2s ease-out both;
-  --animate-slide-in: slide-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-pop: pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-slide-in: slide-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop: pop 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-pulse-dot: pulse-dot 1.4s ease-in-out infinite;
 }
 
-@keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* Slack dark */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-canvas: #1a1d21;
+  --color-surface: #222529;
+  --color-raised: #1a1d21;
+  --color-code: #121417;
+  --color-code-fg: #d1d2d3;
+  --color-side: #19171d;
+  --color-side-top: #19171d;
+  --color-side-fg: #ffffff;
+  --color-side-muted: #ababad;
+  --color-side-hover: rgb(255 255 255 / 0.06);
+  --color-side-active: #1164a3;
+  --color-side-border: #35373b;
+
+  --color-ink-50: #1f2226;
+  --color-ink-100: #2a2d31;
+  --color-ink-200: #35373b;
+  --color-ink-300: #45484d;
+  --color-ink-400: #6c6e72;
+  --color-ink-500: #8e8f92;
+  --color-ink-600: #ababad;
+  --color-ink-700: #c7c8ca;
+  --color-ink-800: #dcdddf;
+  --color-ink-900: #f2f2f3;
+
+  --color-brand-50: #15283a;
+  --color-brand-100: #183451;
+  --color-brand-200: #1f4a72;
+  --color-brand-300: #2b6aa0;
+  --color-brand-400: #3d8ed0;
+  --color-brand-500: #1d9bd1;
+  --color-brand-600: #1264a3;
+  --color-brand-700: #6cb6ee;
+  --color-brand-800: #9fd0f5;
+  --color-brand-900: #cfe8fa;
+
+  --color-crimson-50: #3a1622;
+  --color-crimson-100: #4a1a2b;
+  --color-crimson-200: #6b2240;
+  --color-crimson-300: #94305a;
+  --color-crimson-400: #c4406f;
+  --color-crimson-500: #e01e5a;
+  --color-crimson-600: #c01650;
+  --color-crimson-700: #f27da3;
+  --color-crimson-800: #f7aec6;
+  --color-crimson-900: #fbd9e4;
+
+  --color-sage-50: #10291f;
+  --color-sage-100: #133526;
+  --color-sage-200: #1b4d38;
+  --color-sage-300: #24694c;
+  --color-sage-400: #2b9a6a;
+  --color-sage-500: #2eb67d;
+  --color-sage-600: #007a5a;
+  --color-sage-700: #6fd6a7;
+  --color-sage-800: #a6e6c9;
+  --color-sage-900: #d1f3e3;
+
+  --color-ochre-50: #2e2511;
+  --color-ochre-100: #3b2f12;
+  --color-ochre-200: #5a4518;
+  --color-ochre-300: #7f611d;
+  --color-ochre-400: #c4932a;
+  --color-ochre-500: #ecb22e;
+  --color-ochre-600: #b7870f;
+  --color-ochre-700: #f2cd73;
+  --color-ochre-800: #f7dea0;
+  --color-ochre-900: #fbefd0;
+
+  --color-steel-50: #0f2833;
+  --color-steel-100: #123444;
+  --color-steel-200: #194a5f;
+  --color-steel-300: #216783;
+  --color-steel-400: #2a9cc4;
+  --color-steel-500: #36c5f0;
+  --color-steel-600: #1585ad;
+  --color-steel-700: #85dbf6;
+  --color-steel-800: #b3e8f9;
+  --color-steel-900: #d9f4fc;
+
+  --color-wine-50: #331616;
+  --color-wine-100: #421a1a;
+  --color-wine-200: #632424;
+  --color-wine-300: #8a3030;
+  --color-wine-400: #c44646;
+  --color-wine-500: #de3b3b;
+  --color-wine-600: #c02a2a;
+  --color-wine-700: #f08f8f;
+  --color-wine-800: #f6baba;
+  --color-wine-900: #fbdede;
+
+  --color-plum-50: #261a2b;
+  --color-plum-100: #321f39;
+  --color-plum-200: #4a2b55;
+  --color-plum-300: #6a3b78;
+  --color-plum-400: #9a5ca8;
+  --color-plum-500: #b27fbf;
+  --color-plum-600: #7c3085;
+  --color-plum-700: #d3a9dc;
+  --color-plum-800: #e5cbea;
+  --color-plum-900: #f3e6f5;
+}
+
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes slide-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.7); } }
 @keyframes shine { from { transform: translateX(-130%) skewX(-20deg); } to { transform: translateX(330%) skewX(-20deg); } }
 @keyframes spin-ring { to { transform: rotate(360deg); } }
-@keyframes stripes { from { background-position: 0 0; } to { background-position: 28px 0; } }
-@keyframes gradient-pan { from { background-position: 0 0, 0% 50%; } to { background-position: 0 0, 200% 50%; } }
+@keyframes stripes { from { background-position: 0 0, 0 0; } to { background-position: 28px 0, 0 0; } }
 
-/* ------------------------------------------------------------------ base */
 @layer base {
-  body {
-    min-height: 100vh;
-    background:
-      radial-gradient(1000px 520px at -5% -10%, rgb(59 110 240 / 0.16), transparent 60%),
-      radial-gradient(900px 480px at 105% -5%, rgb(239 59 85 / 0.12), transparent 55%),
-      radial-gradient(800px 600px at 50% 120%, rgb(168 85 247 / 0.07), transparent 60%),
-      #f5f7fc;
-    font-feature-settings: "cv11", "ss01";
-  }
+  html, body { background: var(--color-canvas); }
+  body { min-height: 100vh; }
   ::selection { background: var(--color-brand-200); }
+  /* theme switch fades instead of flashing */
+  body, aside, header, main, section, table, td, th, input, textarea, select {
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  }
 }
 
 /* ------------------------------------------------------------------ surfaces */
 @utility card {
-  @apply rounded-2xl border border-ink-300/70 bg-white;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 16px 36px -18px rgb(28 56 143 / 0.22);
+  @apply rounded-xl border border-ink-200 bg-surface;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
 }
 
-/* Card with a blue -> purple -> red gradient border on all four sides.
-   Two background layers: the fill clipped to the padding box, the gradient to the border box,
-   so the gradient only shows through the transparent border and follows the rounded corners.
-   Override the fill per element with [--fill:...]. */
+/* Bordered panel on all four sides. Fill can be overridden per element with [--fill:...]. */
 @utility card-accent {
-  @apply rounded-2xl;
-  border: 2px solid transparent;
-  background:
-    linear-gradient(var(--fill, #fff), var(--fill, #fff)) padding-box,
-    linear-gradient(120deg, var(--color-brand-500), var(--color-plum-500), var(--color-crimson-500), var(--color-brand-500)) border-box;
-  background-size: 100% 100%, 200% 200%;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 16px 36px -18px rgb(28 56 143 / 0.25);
+  @apply rounded-xl border border-ink-200;
+  background: var(--fill, var(--color-surface));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 8px 24px -16px rgb(0 0 0 / 0.25);
 }
 
-/* make the gradient border slowly flow around the perimeter */
-@utility border-flow {
-  animation: gradient-pan 8s linear infinite;
-}
-
-/* ------------------------------------------------------------------ buttons */
+/* ------------------------------------------------------------------ buttons (Slack: bold, 4-6px radius) */
 @utility btn {
-  @apply relative isolate inline-flex items-center justify-center gap-2 overflow-hidden rounded-lg px-3.5 py-2 text-sm font-semibold whitespace-nowrap select-none;
-  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s ease, background-color 0.2s ease,
+  @apply relative isolate inline-flex items-center justify-center gap-2 overflow-hidden rounded-md px-3.5 py-1.5 text-sm font-bold whitespace-nowrap select-none;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, background-color 0.2s ease,
     border-color 0.2s ease, color 0.2s ease;
   &:hover:not(:disabled) { transform: translateY(-1px); }
   &:active:not(:disabled) { transform: translateY(0) scale(0.97); transition-duration: 0.06s; }
-  &:focus-visible { outline: 2px solid var(--color-brand-400); outline-offset: 2px; }
+  &:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
   &:disabled { cursor: not-allowed; opacity: 0.5; }
 }
 
-/* light sweep across the button on hover */
 @utility btn-shine {
   &::after {
     content: "";
@@ -148,75 +290,72 @@
     inset-block: 0;
     left: 0;
     width: 35%;
-    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.3), transparent);
     transform: translateX(-130%) skewX(-20deg);
     pointer-events: none;
   }
   &:hover:not(:disabled)::after { animation: shine 0.85s ease; }
 }
 
+/* Slack's green "Send" button */
 @utility btn-primary {
-  @apply btn btn-shine border border-brand-700 text-white;
-  background: linear-gradient(180deg, var(--color-brand-500), var(--color-brand-700));
-  box-shadow: 0 1px 2px rgb(28 56 143 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.2);
-  &:hover:not(:disabled) {
-    box-shadow: 0 10px 22px -8px rgb(37 83 217 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.2);
-  }
+  @apply btn btn-shine text-white;
+  background: #007a5a;
+  border: 1px solid #007a5a;
+  &:hover:not(:disabled) { background: #148567; box-shadow: 0 6px 16px -8px rgb(0 122 90 / 0.7); }
 }
 
 @utility btn-ghost {
-  @apply btn border border-ink-300 bg-white text-ink-700;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+  @apply btn border border-ink-300 bg-surface text-ink-800;
   &:hover:not(:disabled) {
-    border-color: var(--color-brand-400);
-    background: var(--color-brand-50);
-    color: var(--color-brand-700);
-    box-shadow: 0 8px 18px -8px rgb(37 83 217 / 0.35);
+    background: var(--color-ink-50);
+    border-color: var(--color-ink-400);
+    color: var(--color-ink-900);
+    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.35);
   }
 }
 
 @utility btn-approve {
-  @apply btn btn-shine border border-sage-700 text-white;
-  background: linear-gradient(180deg, var(--color-sage-500), var(--color-sage-700));
-  box-shadow: 0 1px 2px rgb(4 120 87 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.2);
-  &:hover:not(:disabled) { box-shadow: 0 10px 22px -8px rgb(5 150 105 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.2); }
+  @apply btn btn-shine text-white;
+  background: #007a5a;
+  border: 1px solid #007a5a;
+  &:hover:not(:disabled) { background: #148567; box-shadow: 0 6px 16px -8px rgb(0 122 90 / 0.7); }
 }
 
 @utility btn-reject {
-  @apply btn btn-shine border border-crimson-700 text-white;
-  background: linear-gradient(180deg, var(--color-crimson-500), var(--color-crimson-700));
-  box-shadow: 0 1px 2px rgb(185 21 53 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.2);
-  &:hover:not(:disabled) { box-shadow: 0 10px 22px -8px rgb(220 30 63 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.2); }
+  @apply btn btn-shine text-white;
+  background: #e01e5a;
+  border: 1px solid #e01e5a;
+  &:hover:not(:disabled) { background: #c01650; box-shadow: 0 6px 16px -8px rgb(224 30 90 / 0.7); }
 }
 
-/* coloured sample chips */
 @utility chip {
-  @apply btn px-2.5 py-1 text-xs font-medium;
+  @apply btn px-2.5 py-1 text-xs;
   border: 1px solid;
 }
 @utility chip-green {
-  @apply chip border-sage-200 bg-sage-50 text-sage-700;
-  &:hover:not(:disabled) { border-color: var(--color-sage-500); box-shadow: 0 6px 14px -6px rgb(5 150 105 / 0.45); }
+  @apply chip border-sage-300 bg-sage-50 text-sage-700;
+  &:hover:not(:disabled) { border-color: var(--color-sage-500); }
 }
 @utility chip-amber {
-  @apply chip border-ochre-200 bg-ochre-50 text-ochre-700;
-  &:hover:not(:disabled) { border-color: var(--color-ochre-500); box-shadow: 0 6px 14px -6px rgb(217 119 6 / 0.45); }
+  @apply chip border-ochre-300 bg-ochre-50 text-ochre-700;
+  &:hover:not(:disabled) { border-color: var(--color-ochre-500); }
 }
 @utility chip-red {
-  @apply chip border-wine-200 bg-wine-50 text-wine-700;
-  &:hover:not(:disabled) { border-color: var(--color-wine-500); box-shadow: 0 6px 14px -6px rgb(220 38 38 / 0.45); }
+  @apply chip border-wine-300 bg-wine-50 text-wine-700;
+  &:hover:not(:disabled) { border-color: var(--color-wine-500); }
 }
 
 /* ------------------------------------------------------------------ form controls */
 @utility input {
-  @apply w-full rounded-lg border border-ink-300 bg-white px-3 py-2 text-sm text-ink-800 placeholder:text-ink-400;
-  transition: border-color 0.15s ease, box-shadow 0.2s ease, background-color 0.15s ease;
-  &:hover:not(:disabled) { border-color: var(--color-brand-300); }
-  &:focus { outline: none; border-color: var(--color-brand-500); box-shadow: 0 0 0 4px rgb(147 184 253 / 0.4); }
+  @apply w-full rounded-md border border-ink-300 bg-raised px-3 py-2 text-sm text-ink-900 placeholder:text-ink-500;
+  transition: border-color 0.15s ease, box-shadow 0.2s ease;
+  &:hover:not(:disabled) { border-color: var(--color-ink-400); }
+  &:focus { outline: none; border-color: var(--color-brand-500); box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brand-500) 30%, transparent); }
   &:disabled { background: var(--color-ink-50); color: var(--color-ink-600); border-color: var(--color-ink-200); }
 }
 
-@utility label { @apply mb-1.5 block text-[11px] font-semibold tracking-[0.08em] text-brand-800 uppercase; }
+@utility label { @apply mb-1.5 block text-[11px] font-bold tracking-[0.06em] text-ink-600 uppercase; }
 
 @utility spinner {
   display: inline-block;
