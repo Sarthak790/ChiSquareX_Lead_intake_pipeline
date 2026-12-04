@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import AsyncIterator
 from uuid import uuid4
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
@@ -56,6 +57,12 @@ async def init_db() -> None:
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        if conn.dialect.name == "postgresql":
+            # Supabase auto-exposes the public schema over its REST API (anon key). We never use
+            # that API, so enable RLS with no policies: REST access is denied, while this app
+            # (connecting as the table owner) is unaffected. Idempotent, safe on every boot.
+            for table in Base.metadata.sorted_tables:
+                await conn.execute(text(f'ALTER TABLE "{table.name}" ENABLE ROW LEVEL SECURITY'))
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
