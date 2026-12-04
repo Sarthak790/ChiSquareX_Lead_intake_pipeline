@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+/* Tailwind v4: reusable classes are declared with @utility (they can then be @apply'd and composed). */
+@utility card { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
+@utility btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-slate-900 text-white hover:bg-slate-700; }
+@utility btn-ghost { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-100; }
+@utility btn-green { @apply btn bg-emerald-600 text-white hover:bg-emerald-500; }
+@utility btn-red { @apply btn bg-rose-600 text-white hover:bg-rose-500; }
+@utility input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-50 disabled:text-slate-600; }
+@utility label { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500; }
