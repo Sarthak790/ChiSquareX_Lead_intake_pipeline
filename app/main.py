@@ -1,10 +1,13 @@
 """FastAPI entrypoint: routers, uniform error handling, rate limiting, request-size guard."""
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -83,3 +86,18 @@ async def healthz():
     async with SessionLocal() as s:
         await s.execute(text("SELECT 1"))
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- frontend (built by Vite into app/static)
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+if (STATIC_DIR / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=STATIC_DIR / "assets"), name="assets")
+
+
+@app.get("/", include_in_schema=False)
+async def index():
+    """The live URL lands directly on the dashboard (no login, per the spec)."""
+    if (STATIC_DIR / "index.html").is_file():
+        return FileResponse(STATIC_DIR / "index.html")
+    return JSONResponse({"message": "API is running. Frontend not built: run `npm run build` in frontend/.",
+                         "docs": "/docs", "ingest": "POST /api/ingest"})
