@@ -42,6 +42,7 @@ export const api = {
   settings: () => req("/api/settings"),
   saveSettings: (url) => req("/api/settings", { method: "PUT", json: { outbound_webhook_url: url } }),
   testWebhook: () => req("/api/settings/test", { method: "POST" }),
+  deliveries: (failedOnly) => req(`/api/settings/deliveries?${qs({ failed_only: failedOnly ? "true" : undefined, limit: 30 })}`),
   exportUrl: (status, q) => `/api/leads/export.csv?${qs({ status, q })}`,
 };
 

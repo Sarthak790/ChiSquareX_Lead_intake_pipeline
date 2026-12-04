@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, fmtTime } from "../api";
-import StatusBadge from "./StatusBadge";
+import StatusBadge, { STATUS_BORDER } from "./StatusBadge";
 
 const EDITABLE = ["contact_name", "email", "company_name", "company_domain", "budget"];
 const INTENTS = ["SALES", "PARTNERSHIP", "SUPPORT", "SPAM", "UNKNOWN"];
@@ -36,6 +36,11 @@ export default function LeadDrawer({ leadId, onClose, onChanged }) {
       setForm(Object.fromEntries([...EDITABLE, "intent", "urgency", "summary"].map((k) => [k, lead.extracted?.[k] ?? ""])));
     }
   }, [lead, form]);
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   async function act(name, fn, success) {
     setBusy(name); setError(null); setNotice(null);
@@ -58,7 +63,7 @@ export default function LeadDrawer({ leadId, onClose, onChanged }) {
       if (v !== orig) changes[k] = v === "" ? null : v;
     }
     if (!Object.keys(changes).length) return setNotice("Nothing changed.");
-    act("save", () => api.edit(leadId, changes), "Saved. Change recorded in the trace.");
+    act("save", () => api.edit(leadId, changes), "Saved. The change is recorded in the trace.");
   }
 
   const reviewable = lead?.status === "NEEDS_REVIEW";
@@ -66,48 +71,64 @@ export default function LeadDrawer({ leadId, onClose, onChanged }) {
   const e = lead?.enrichment || {};
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/30" onClick={onClose}>
-      <aside className="h-full w-full max-w-2xl overflow-y-auto bg-white shadow-2xl" onClick={(ev) => ev.stopPropagation()}>
-        <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <StatusBadge status={lead?.status} />
-              <h2 className="truncate font-semibold">{lead?.company_name || lead?.contact_name || "Lead"}</h2>
+    <div className="fixed inset-0 z-40 flex animate-fade-in justify-end bg-ink-900/25 backdrop-blur-[2px]" onClick={onClose}>
+      <aside className="card-accent m-2 h-[calc(100%-1rem)] w-full max-w-2xl animate-slide-in overflow-y-auto shadow-2xl [--fill:#f5f7fc]" onClick={(ev) => ev.stopPropagation()}>
+        <header className="sticky top-0 z-10 border-b-2 border-brand-200 bg-white/90 px-6 pt-5 pb-4 backdrop-blur-md">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="truncate text-base font-semibold tracking-tight text-ink-900">
+                {lead?.company_name || lead?.contact_name || "Lead"}
+              </h2>
+              <div className="mt-1 flex items-center gap-2">
+                <StatusBadge status={lead?.status} />
+                <span className="truncate font-mono text-[11px] text-ink-400">{leadId}</span>
+              </div>
+              {lead && (
+                <p className="mt-1 text-[11px] text-ink-500">
+                  Received <span className="font-medium text-ink-700">{fmtTime(lead.created_at)}</span>
+                  {lead.updated_at !== lead.created_at && <> · Updated <span className="font-medium text-ink-700">{fmtTime(lead.updated_at)}</span></>}
+                </p>
+              )}
             </div>
-            <p className="truncate text-xs text-slate-500">{leadId}</p>
+            <button className="btn-ghost h-8 w-8 p-0" onClick={onClose} aria-label="Close" title="Close (Esc)">✕</button>
           </div>
-          <div className="flex shrink-0 gap-2">
-            {reviewable && <>
-              <button className="btn-green" disabled={!!busy} onClick={() => act("approve", () => api.approve(leadId), "Approved. Webhook delivery scheduled.")}>Approve</button>
-              <button className="btn-red" disabled={!!busy} onClick={() => act("reject", () => api.reject(leadId), "Rejected.")}>Reject</button>
-            </>}
-            {deliverable && (
-              <button className="btn-ghost" disabled={!!busy}
-                onClick={() => act("retry", () => api.retryWebhook(leadId), (r) => r.success ? "Webhook delivered." : `Delivery failed: ${r.latest?.error || "see log"}`)}>
-                {busy === "retry" ? "Sending…" : "Retry webhook"}
-              </button>
-            )}
-            <button className="btn-ghost" onClick={onClose} aria-label="Close">✕</button>
-          </div>
+          {(reviewable || deliverable) && (
+            <div className="mt-3 flex gap-2">
+              {reviewable && <>
+                <button className="btn-approve" disabled={!!busy} onClick={() => act("approve", () => api.approve(leadId), "Approved. Webhook delivery scheduled.")}>
+                  {busy === "approve" ? <span className="spinner" /> : "✓"} Approve
+                </button>
+                <button className="btn-reject" disabled={!!busy} onClick={() => act("reject", () => api.reject(leadId), "Rejected.")}>
+                  {busy === "reject" ? <span className="spinner" /> : "✕"} Reject
+                </button>
+              </>}
+              {deliverable && (
+                <button className="btn-ghost" disabled={!!busy}
+                  onClick={() => act("retry", () => api.retryWebhook(leadId), (r) => r.success ? "Webhook delivered." : `Delivery failed: ${r.latest?.error || "see log"}`)}>
+                  {busy === "retry" ? <><span className="spinner" /> Sending</> : "↻ Retry webhook"}
+                </button>
+              )}
+            </div>
+          )}
         </header>
 
-        <div className="space-y-6 p-5 text-sm">
-          {error && <p className="rounded-lg bg-rose-50 p-2 text-rose-700">{error}</p>}
-          {notice && <p className="rounded-lg bg-emerald-50 p-2 text-emerald-800">{notice}</p>}
-          {!lead && !error && <p className="text-slate-500">Loading…</p>}
+        <div className="space-y-5 p-6 text-sm">
+          {error && <p className="animate-pop rounded-lg border-2 border-wine-400 bg-wine-50 px-3 py-2 text-wine-700">{error}</p>}
+          {notice && <p className="animate-pop rounded-lg border-2 border-sage-400 bg-sage-50 px-3 py-2 text-sage-700">{notice}</p>}
+          {!lead && !error && <div className="flex items-center gap-2 text-ink-500"><span className="spinner" /> Loading lead</div>}
 
           {lead && <>
-            <Section title="Routing reason">
-              <p className="rounded-lg bg-slate-50 p-3">{lead.routing_reason}</p>
+            <Section title="Routing reason" delay={0}>
+              <p className={`rounded-xl border-2 bg-white px-4 py-3 leading-relaxed text-ink-800 shadow-sm ${STATUS_BORDER[lead.status] || "border-brand-500"}`}>{lead.routing_reason}</p>
             </Section>
 
-            <Section title={`Raw input · ${lead.source}${lead.external_id ? ` · ${lead.external_id}` : ""}`}>
-              <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-900 p-3 font-mono text-xs text-slate-100">{lead.raw_text}</pre>
+            <Section title={`Raw input · ${lead.source}${lead.external_id ? ` · ${lead.external_id}` : ""}`} delay={40}>
+              <pre className="max-h-48 overflow-auto rounded-xl border-2 border-brand-800 bg-[#121a33] p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-[#e6e3da] shadow-inner">{lead.raw_text}</pre>
             </Section>
 
-            <Section title={reviewable ? "Extracted fields (editable)" : "Extracted fields"}>
+            <Section title={reviewable ? "Extracted fields · editable" : "Extracted fields"} delay={80}>
               {form && (
-                <div className="grid grid-cols-2 gap-3">
+                <div className={`grid grid-cols-2 gap-3 rounded-xl border bg-white p-4 shadow-sm ${reviewable ? "border-ochre-200 ring-2 ring-ochre-100" : "border-ink-200"}`}>
                   {EDITABLE.map((k) => (
                     <Field key={k} label={k.replace("_", " ")} missing={lead.extracted?.missing_fields?.includes(k)}>
                       <input className="input" value={form[k]} disabled={!reviewable}
@@ -115,7 +136,7 @@ export default function LeadDrawer({ leadId, onClose, onChanged }) {
                     </Field>
                   ))}
                   <Field label="confidence">
-                    <div className="py-1.5 tabular-nums">{lead.extracted?.confidence_score?.toFixed(2)}</div>
+                    <div className="py-2 font-medium text-ink-800 tabular-nums">{lead.extracted?.confidence_score?.toFixed(2)}</div>
                   </Field>
                   <Field label="intent">
                     <select className="input" value={form.intent} disabled={!reviewable} onChange={(ev) => setForm({ ...form, intent: ev.target.value })}>
@@ -135,68 +156,79 @@ export default function LeadDrawer({ leadId, onClose, onChanged }) {
                   </div>
                   {reviewable && (
                     <div className="col-span-2 flex justify-end">
-                      <button className="btn-primary" disabled={!!busy} onClick={saveEdits}>{busy === "save" ? "Saving…" : "Save edits"}</button>
+                      <button className="btn-primary" disabled={!!busy} onClick={saveEdits}>
+                        {busy === "save" ? <><span className="spinner" /> Saving</> : "Save edits"}
+                      </button>
                     </div>
                   )}
                 </div>
               )}
+              <JsonBlock title="Extracted JSON" data={lead.extracted} />
             </Section>
 
-            <Section title="Live enrichment">
+            <Section title="Live enrichment" delay={120}>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <Flag label="Mail domain valid" ok={e.domain_valid} />
-                <Flag label="Business email" ok={lead.extracted?.email ? !e.is_free_email : null} />
-                <Flag label="Website live" ok={e.website_live} />
-                <div className="rounded-lg border border-slate-200 p-2">
-                  <div className="text-xs text-slate-500">HTTP status</div>
-                  <div className="font-medium tabular-nums">{e.website_status_code ?? "—"}</div>
+                <Flag label="Mail domain" ok={e.domain_valid} yes="Valid" no="Invalid" />
+                <Flag label="Email type" ok={lead.extracted?.email ? !e.is_free_email : null} yes="Business" no="Free provider" />
+                <Flag label="Website" ok={e.website_live} yes="Live" no="Unreachable" />
+                <div className="rounded-xl border border-brand-200 bg-brand-50 p-3">
+                  <div className="text-[11px] font-medium text-brand-700">HTTP status</div>
+                  <div className="mt-0.5 font-bold text-brand-800 tabular-nums">{e.website_status_code ?? "—"}</div>
                 </div>
               </div>
-              {e.website_title && <p className="mt-2 text-xs text-slate-600">Page title: <span className="font-medium">{e.website_title}</span></p>}
+              {e.website_title && <p className="mt-2 text-xs text-ink-600">Page title: <span className="font-medium text-ink-800">{e.website_title}</span></p>}
               {e.enrichment_errors?.length > 0 && (
-                <ul className="mt-2 list-inside list-disc space-y-0.5 text-xs text-amber-800">
-                  {e.enrichment_errors.map((m, i) => <li key={i}>{m}</li>)}
+                <ul className="mt-2 space-y-1 rounded-xl border-2 border-ochre-400 bg-ochre-50 px-4 py-2.5 text-xs text-ochre-700">
+                  {e.enrichment_errors.map((m, i) => <li key={i}>• {m}</li>)}
                 </ul>
               )}
+              <JsonBlock title="Enrichment JSON" data={lead.enrichment} />
             </Section>
 
-            <Section title="Execution trace">
-              <ol className="relative space-y-3 border-l border-slate-200 pl-4">
+            <Section title="Execution trace" delay={160}>
+              <div className="rounded-xl border-2 border-brand-200 bg-white p-4 shadow-sm">
+              {/* the vertical line inside is the timeline connector, not a border */}
+              <ol className="relative ml-1 space-y-3 border-l-2 border-dashed border-brand-200 pl-5">
                 {lead.trace.map((t, i) => (
-                  <li key={i}>
-                    <span className={`absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full ${t.ok ? "bg-emerald-500" : "bg-rose-500"}`} />
-                    <details>
-                      <summary className="cursor-pointer select-none">
-                        <span className="font-medium">{STAGE_LABEL[t.stage] || t.stage}</span>
-                        <span className="ml-2 text-xs text-slate-500">{fmtTime(t.at)}{t.duration_ms != null ? ` · ${t.duration_ms} ms` : ""}</span>
+                  <li key={i} className="relative">
+                    <span className={`absolute top-2 -left-[27px] h-3 w-3 rounded-full ring-4 ring-white ${t.ok ? "bg-sage-500" : "bg-wine-500"}`} />
+                    <details className="group rounded-lg border border-transparent transition-colors open:border-brand-200 open:bg-white open:shadow-sm">
+                      <summary className="cursor-pointer list-none rounded-lg border border-transparent px-2 py-1 select-none hover:border-ink-200 hover:bg-white">
+                        <span className="font-medium text-ink-800">{STAGE_LABEL[t.stage] || t.stage}</span>
+                        <span className="ml-2 text-xs text-ink-400">{fmtTime(t.at)}{t.duration_ms != null ? ` · ${t.duration_ms} ms` : ""}</span>
                         <TraceHint t={t} />
                       </summary>
-                      <pre className="mt-1 max-h-64 overflow-auto rounded-lg bg-slate-50 p-2 font-mono text-[11px] text-slate-700">{JSON.stringify(t.detail, null, 2)}</pre>
+                      <pre className="mx-2 mb-2 max-h-64 overflow-auto rounded-lg bg-ink-50 p-2.5 font-mono text-[11px] text-ink-700">{JSON.stringify(t.detail, null, 2)}</pre>
                     </details>
                   </li>
                 ))}
               </ol>
+              </div>
             </Section>
 
-            <Section title="Webhook deliveries">
+            <Section title="Webhook deliveries" delay={200}>
               {lead.webhook_deliveries.length === 0 ? (
-                <p className="text-xs text-slate-500">{deliverable ? "Delivery pending…" : "Only auto-qualified or approved leads are delivered."}</p>
+                <p className="text-xs text-ink-500">{deliverable ? "Delivery pending…" : "Only auto-qualified or approved leads are delivered."}</p>
               ) : (
-                <table className="w-full text-xs">
-                  <thead className="text-left text-slate-500"><tr><th className="py-1">When</th><th>Trigger</th><th>Try</th><th>Result</th></tr></thead>
-                  <tbody>
-                    {lead.webhook_deliveries.map((d, i) => (
-                      <tr key={i} className="border-t border-slate-100">
-                        <td className="py-1.5">{fmtTime(d.created_at)}</td>
-                        <td>{d.trigger}</td>
-                        <td>{d.attempt}</td>
-                        <td className={d.success ? "text-emerald-700" : "text-rose-700"}>
-                          {d.success ? `✓ HTTP ${d.status_code}` : `✕ ${d.error || `HTTP ${d.status_code}`}`}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <ul className="space-y-2">
+                  {lead.webhook_deliveries.map((d, i) => (
+                    <li key={i} className={`rounded-xl border-2 bg-white p-3 text-xs shadow-sm ${d.success ? "border-sage-300" : "border-wine-300"}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className={`font-bold ${d.success ? "text-sage-700" : "text-wine-700"}`}>
+                          {d.success ? `✓ Delivered · HTTP ${d.status_code}` : `✕ ${d.error || `HTTP ${d.status_code}`}`}
+                        </span>
+                        <span className="text-ink-500">{d.trigger} · attempt {d.attempt} · {fmtTime(d.created_at)}</span>
+                      </div>
+                      {d.url && <div className="mt-1.5 truncate font-mono text-[11px] text-ink-600" title={d.url}>POST {d.url}</div>}
+                      {d.response_snippet && (
+                        <details className="mt-1.5">
+                          <summary className="cursor-pointer font-medium text-brand-700 select-none hover:text-brand-900">Response body</summary>
+                          <pre className="mt-1 max-h-40 overflow-auto rounded-lg border border-ink-200 bg-ink-50 p-2 font-mono text-[11px] whitespace-pre-wrap text-ink-700">{d.response_snippet}</pre>
+                        </details>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               )}
             </Section>
           </>}
@@ -216,13 +248,36 @@ function TraceHint({ t }) {
   if (t.stage === "webhook") hint = d.error ? d.error : `${d.trigger} · delivered`;
   if (t.stage === "review") hint = d.action;
   if (t.stage === "ingest" && d.duplicate_submission) hint = `duplicate via ${d.channel}`;
-  return hint ? <span className="ml-2 text-xs text-slate-600">· {hint}</span> : null;
+  return hint ? <span className="ml-2 text-xs text-ink-600">· {hint}</span> : null;
 }
 
-function Section({ title, children }) {
+function JsonBlock({ title, data }) {
+  const [copied, setCopied] = useState(false);
+  const text = JSON.stringify(data ?? {}, null, 2);
+  const copy = async (ev) => {
+    ev.preventDefault();
+    try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ }
+  };
   return (
-    <section>
-      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h3>
+    <details className="group mt-2 rounded-xl border-2 border-brand-200 bg-white">
+      <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-semibold text-brand-700 select-none hover:bg-brand-50">
+        <span><span className="inline-block transition-transform duration-200 group-open:rotate-90">▸</span> {title}</span>
+        <button className="rounded-md border border-brand-200 px-2 py-0.5 text-[11px] font-medium text-brand-700 transition-colors hover:bg-brand-100" onClick={copy}>
+          {copied ? "Copied ✓" : "Copy"}
+        </button>
+      </summary>
+      <pre className="max-h-72 overflow-auto rounded-b-xl border-t-2 border-brand-100 bg-[#121a33] p-3 font-mono text-[11px] leading-relaxed text-[#e6e3da]">{text}</pre>
+    </details>
+  );
+}
+
+function Section({ title, children, delay = 0 }) {
+  return (
+    <section className="animate-fade-up" style={{ animationDelay: `${delay}ms` }}>
+      <h3 className="mb-2 flex items-center gap-2 text-[11px] font-bold tracking-[0.08em] text-brand-800 uppercase">
+        <span className="h-3 w-1 rounded-full bg-gradient-to-b from-brand-500 to-crimson-500" />
+        {title}
+      </h3>
       {children}
     </section>
   );
@@ -231,18 +286,23 @@ function Section({ title, children }) {
 function Field({ label, missing, children }) {
   return (
     <label className="block">
-      <span className="label">{label}{missing && <span className="ml-1 normal-case text-amber-600">(missing)</span>}</span>
+      <span className="label">{label}{missing && <span className="ml-1 tracking-normal text-ochre-600 normal-case">· missing</span>}</span>
       {children}
     </label>
   );
 }
 
-function Flag({ label, ok }) {
-  const style = ok == null ? "text-slate-400" : ok ? "text-emerald-700" : "text-rose-700";
+function Flag({ label, ok, yes, no }) {
+  const style = ok == null ? "text-ink-400" : ok ? "text-sage-700" : "text-wine-700";
+  const dot = ok == null ? "bg-ink-300" : ok ? "bg-sage-500" : "bg-wine-500";
+  const box = ok == null ? "border-ink-200 bg-white" : ok ? "border-sage-200 bg-sage-50" : "border-wine-200 bg-wine-50";
   return (
-    <div className="rounded-lg border border-slate-200 p-2">
-      <div className="text-xs text-slate-500">{label}</div>
-      <div className={`font-medium ${style}`}>{ok == null ? "n/a" : ok ? "Yes" : "No"}</div>
+    <div className={`rounded-xl border p-3 transition-transform duration-200 hover:-translate-y-0.5 ${box}`}>
+      <div className="text-[11px] font-medium text-ink-600">{label}</div>
+      <div className={`mt-0.5 flex items-center gap-1.5 font-semibold ${style}`}>
+        <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+        {ok == null ? "n/a" : ok ? yes : no}
+      </div>
     </div>
   );
 }
