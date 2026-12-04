@@ -21,6 +21,25 @@ from app.schemas import ErrorResponse, IngestRequest, LeadOut
 router = APIRouter(prefix="/api", tags=["ingest"])
 
 
+@router.get("/ingest", include_in_schema=False)
+async def ingest_usage(request: Request):
+    """Friendly note for anyone who opens the endpoint in a browser (a GET) instead of POSTing."""
+    base = str(request.base_url).rstrip("/")
+    return {
+        "endpoint": f"{base}/api/ingest",
+        "method": "POST",
+        "message": "This endpoint accepts POST requests with a JSON body. Opening it in a browser sends a GET.",
+        "body": {"raw_text": "required, the messy lead text", "source": "optional: email | form | dm | transcript",
+                 "external_id": "optional, your own id for idempotency"},
+        "responses": {"201": "new lead created", "200": "duplicate of an existing lead",
+                      "400": "missing, empty or non-string raw_text", "429": "rate limited"},
+        "example": (f"curl -X POST {base}/api/ingest -H 'Content-Type: application/json' "
+                    "-d '{\"source\": \"email\", \"raw_text\": \"Hi, Priya from Acme Corp (priya@acme.io). "
+                    "Demo for 50 seats next week?\"}'"),
+        "docs": f"{base}/docs",
+    }
+
+
 @router.post(
     "/ingest",
     status_code=201,

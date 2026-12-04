@@ -24,6 +24,13 @@ def test_ingest_400_on_bad_json(client, raw):
     assert r.status_code == 400 and "error" in r.json()
 
 
+def test_ingest_get_returns_usage_note(client):
+    r = client.get("/api/ingest")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["method"] == "POST" and "curl -X POST" in body["example"]
+
+
 def test_ingest_response_matches_spec_contract(client, uniq):
     r = client.post("/api/ingest", json={"source": "email", "raw_text": f"Need a CRM build, ann@acme-{uniq()}.com"})
     assert r.status_code == 201
