@@ -123,18 +123,21 @@ def parse_llm_json(content: str) -> Extracted:
 
 async def _call_groq(client: httpx.AsyncClient, model: str, messages: list) -> str:
     s = get_settings()
+    body = {
+        "model": model,
+        "messages": messages,
+        "temperature": 0,
+        "max_tokens": s.groq_max_tokens,
+        "response_format": {"type": "json_object"},
+    }
+    if "gpt-oss" in model:  # parameter only accepted by reasoning models
+        body["reasoning_effort"] = s.groq_reasoning_effort
     async with _get_limiter():
         try:
             resp = await client.post(
                 f"{s.groq_base_url}/chat/completions",
                 headers={"Authorization": f"Bearer {s.groq_api_key}"},
-                json={
-                    "model": model,
-                    "messages": messages,
-                    "temperature": 0,
-                    "max_tokens": 600,
-                    "response_format": {"type": "json_object"},
-                },
+                json=body,
                 timeout=s.llm_timeout_s,
             )
         except httpx.TimeoutException:

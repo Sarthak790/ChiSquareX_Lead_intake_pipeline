@@ -18,8 +18,11 @@ class Settings(BaseSettings):
     # --- LLM (Groq, OpenAI-compatible API) ---
     groq_api_key: str = ""
     groq_base_url: str = "https://api.groq.com/openai/v1"
-    groq_model_primary: str = "llama-3.3-70b-versatile"
-    groq_model_fallback: str = "llama-3.1-8b-instant"
+    # Groq retires models; check https://console.groq.com/docs/models (or GET /models) if these 404.
+    groq_model_primary: str = "openai/gpt-oss-120b"
+    groq_model_fallback: str = "openai/gpt-oss-20b"
+    groq_reasoning_effort: str = "low"  # gpt-oss models reason before answering; keep it cheap
+    groq_max_tokens: int = 1500         # covers reasoning tokens + the JSON answer
     groq_rpm: int = 25            # stay under the free-tier requests/minute ceiling
     llm_timeout_s: float = 15.0
 
