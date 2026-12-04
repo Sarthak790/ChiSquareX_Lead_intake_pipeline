@@ -1,4 +1,4 @@
-# Messy Lead Intake & Triage Pipeline
+# <img src="frontend/public/triagex-icon.png" alt="" width="32" align="center" /> TriageX: Messy Lead Intake & Triage Pipeline
 
 Takes messy inbound leads (emails, forms, DMs, transcripts) one at a time, as a CSV, or through a public
 webhook. An LLM extracts structured fields, live DNS and HTTP lookups verify the sender, deterministic
@@ -94,3 +94,7 @@ Frontend hot reload: `cd frontend && npm run dev` (proxies `/api` to :8000).
 Secrets live only in Render env vars / an untracked `.env`. The frontend bundle contains no keys.
 
 See [DECISIONS.md](DECISIONS.md) for the design trade-offs.
+
+## Credits
+
+App icon: "Pipe" by [Smashicons](https://www.flaticon.com/authors/smashicons) from [Flaticon](https://www.flaticon.com/) (free license with attribution).

@@ -32,7 +32,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Messy Lead Intake & Triage Pipeline", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="TriageX · Lead Intake & Triage API", version="0.3.0", lifespan=lifespan)
 app.state.limiter = limiter
 
 # The API is intentionally open and uses no cookies, so a wildcard origin exposes nothing extra.
@@ -101,3 +101,16 @@ async def index():
         return FileResponse(STATIC_DIR / "index.html")
     return JSONResponse({"message": "API is running. Frontend not built: run `npm run build` in frontend/.",
                          "docs": "/docs", "ingest": "POST /api/ingest"})
+
+
+@app.get("/{filename}", include_in_schema=False)
+async def public_file(filename: str):
+    """Top-level files Vite copies from frontend/public (e.g. the app icon).
+
+    Only plain filenames that exist directly in app/static are served: the route can't match a
+    '/', and the resolved path must stay inside STATIC_DIR, so there is no path traversal.
+    """
+    path = (STATIC_DIR / filename).resolve()
+    if path.parent == STATIC_DIR.resolve() and path.is_file() and path.name != "index.html":
+        return FileResponse(path)
+    raise StarletteHTTPException(404, "Not Found")

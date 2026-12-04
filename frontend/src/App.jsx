@@ -69,16 +69,14 @@ export default function App() {
       <header className="sticky top-3 z-30 mx-auto mt-3 max-w-7xl px-5">
         <div className="card-accent border-flow flex items-center justify-between gap-4 px-5 py-3 backdrop-blur-md [--fill:rgb(255_255_255/0.88)]">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 via-plum-600 to-crimson-600 shadow-lg shadow-brand-600/30 ring-2 ring-white">
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M4 6h16l-6 7.5V19l-4 2v-7.5L4 6Z" fill="white" />
-              </svg>
+            <div className="group flex h-11 w-11 items-center justify-center rounded-xl border-2 border-brand-200 bg-white shadow-md shadow-brand-600/15 transition-transform duration-300 hover:-rotate-6 hover:scale-105">
+              <img src="/triagex-icon.png" alt="" className="h-8 w-8 drop-shadow-sm" />
             </div>
             <div>
-              <h1 className="bg-gradient-to-r from-brand-700 to-crimson-600 bg-clip-text text-base font-bold tracking-tight text-transparent">
-                Lead Intake &amp; Triage
+              <h1 className="bg-gradient-to-r from-brand-700 via-plum-600 to-crimson-600 bg-clip-text text-xl leading-tight font-extrabold tracking-tight text-transparent">
+                TriageX
               </h1>
-              <p className="text-xs text-ink-500">LLM extraction · live verification · deterministic routing · human review</p>
+              <p className="text-xs text-ink-500">Lead intake · LLM extraction · live verification · deterministic routing · human review</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
