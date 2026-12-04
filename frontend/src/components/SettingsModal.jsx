@@ -74,14 +74,21 @@ export default function SettingsModal({ onClose, onOpenLead }) {
 }
 
 function DeliveryLog({ onOpenLead, refreshKey }) {
-  const [failedOnly, setFailedOnly] = useState(false);
+  const [needsRetry, setNeedsRetry] = useState(false);
   const [rows, setRows] = useState(null);
   const [error, setError] = useState(null);
   const [retrying, setRetrying] = useState(null);
 
   const load = useCallback(async () => {
-    try { setRows(await api.deliveries(failedOnly)); setError(null); } catch (e) { setError(e.message); }
-  }, [failedOnly]);
+    try {
+      const all = await api.deliveries(needsRetry);
+      // "Needs retry": only failures not fixed by a later successful delivery, one row per lead
+      // (the newest failed attempt), so each lead gets exactly one Retry button.
+      const seen = new Set();
+      setRows(needsRetry ? all.filter((d) => !d.resolved && !seen.has(d.lead_id) && seen.add(d.lead_id)) : all);
+      setError(null);
+    } catch (e) { setError(e.message); }
+  }, [needsRetry]);
 
   useEffect(() => { load(); }, [load, refreshKey]);
   useEffect(() => { const t = setInterval(load, 4000); return () => clearInterval(t); }, [load]);
@@ -93,7 +100,7 @@ function DeliveryLog({ onOpenLead, refreshKey }) {
     setRetrying(null);
   }
 
-  const unresolved = rows?.filter((r) => !r.resolved).length ?? 0;
+  const unresolved = new Set((rows || []).filter((r) => !r.resolved).map((r) => r.lead_id)).size;
   return (
     <section className="mt-6 border-t-2 border-brand-100 pt-5">
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -101,13 +108,13 @@ function DeliveryLog({ onOpenLead, refreshKey }) {
           <h3 className="text-sm font-semibold text-ink-900">Delivery log</h3>
           <p className="text-xs text-ink-500">
             Every outbound attempt across all leads
-            {unresolved > 0 && <> · <span className="font-semibold text-wine-700">{unresolved} unresolved failure{unresolved > 1 ? "s" : ""}</span></>}
+            {unresolved > 0 && <> · <span className="font-semibold text-wine-700">{unresolved} lead{unresolved > 1 ? "s" : ""} not delivered</span></>}
           </p>
         </div>
         <div className="flex gap-1 rounded-lg border-2 border-ink-200 p-0.5 text-xs font-semibold">
-          {[[false, "All"], [true, "Failed"]].map(([val, label]) => (
-            <button key={label} onClick={() => setFailedOnly(val)}
-              className={`rounded-md px-2.5 py-1 transition-colors ${failedOnly === val ? (val ? "bg-wine-600 text-white" : "bg-brand-600 text-white") : "text-ink-600 hover:bg-ink-100"}`}>
+          {[[false, "All"], [true, "Needs retry"]].map(([val, label]) => (
+            <button key={label} onClick={() => setNeedsRetry(val)}
+              className={`rounded-md px-2.5 py-1 transition-colors ${needsRetry === val ? (val ? "bg-wine-600 text-white" : "bg-brand-600 text-white") : "text-ink-600 hover:bg-ink-100"}`}>
               {label}
             </button>
           ))}
@@ -118,25 +125,31 @@ function DeliveryLog({ onOpenLead, refreshKey }) {
         <div className="flex items-center gap-2 text-xs text-ink-500"><span className="spinner" /> Loading</div>
       ) : rows.length === 0 ? (
         <p className="rounded-xl border-2 border-dashed border-ink-200 px-4 py-6 text-center text-xs text-ink-500">
-          {failedOnly ? "No failed deliveries." : "No deliveries yet. They appear when a lead is auto-qualified or approved."}
+          {needsRetry ? "✓ Nothing needs a retry. Every qualified or approved lead has been delivered." : "No deliveries yet. They appear when a lead is auto-qualified or approved."}
         </p>
       ) : (
         <div className="max-h-72 overflow-auto rounded-xl border-2 border-brand-200">
           <table className="w-full text-xs">
             <thead className="sticky top-0 border-b-2 border-brand-200 bg-brand-50 text-left text-[10px] font-bold tracking-wider text-brand-800 uppercase">
-              <tr><th className="px-3 py-2">When</th><th>Lead</th><th>Trigger</th><th>Result</th><th className="pr-3 text-right">Action</th></tr>
+              <tr>
+                <th className="px-3 py-2">When</th>
+                <th className="px-3 py-2">Lead</th>
+                <th className="px-3 py-2">Trigger</th>
+                <th className="px-3 py-2">Result</th>
+                <th className="px-3 py-2 text-right">Action</th>
+              </tr>
             </thead>
             <tbody>
               {rows.map((d) => (
                 <tr key={d.id} className="border-t border-ink-200 align-top">
                   <td className="px-3 py-2 whitespace-nowrap text-ink-600">{fmtTime(d.created_at)}</td>
-                  <td className="py-2">
-                    <button className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:decoration-brand-600" onClick={() => onOpenLead(d.lead_id)}>
+                  <td className="px-3 py-2">
+                    <button className="text-left font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:decoration-brand-600" onClick={() => onOpenLead(d.lead_id)}>
                       {d.lead_label}
                     </button>
                   </td>
-                  <td className="py-2 text-ink-600">{d.trigger} #{d.attempt}</td>
-                  <td className="py-2">
+                  <td className="px-3 py-2 whitespace-nowrap text-ink-600">{d.trigger} #{d.attempt}</td>
+                  <td className="px-3 py-2">
                     {d.success ? <span className="font-semibold text-sage-700">✓ HTTP {d.status_code}</span> : (
                       <span className="font-semibold text-wine-700" title={d.response_snippet || ""}>
                         ✕ {d.error || `HTTP ${d.status_code}`}
@@ -144,7 +157,7 @@ function DeliveryLog({ onOpenLead, refreshKey }) {
                       </span>
                     )}
                   </td>
-                  <td className="py-2 pr-3 text-right">
+                  <td className="px-3 py-2 text-right">
                     {!d.resolved && ["AUTO_QUALIFIED", "APPROVED"].includes(d.lead_status) && (
                       <button className="btn-ghost px-2 py-1 text-xs" disabled={retrying === d.lead_id} onClick={() => retry(d.lead_id)}>
                         {retrying === d.lead_id ? <span className="spinner" /> : "↻"} Retry
