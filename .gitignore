@@ -28,5 +28,5 @@ app/static/
 .DS_Store
 Thumbs.db
 
-# Original icon download (processed copy lives in frontend/public/triagex-icon.png)
+# Original icon download (processed copy lives in frontend/public/app-icon.png)
 Pipe free icons designed by Smashicons.jpeg

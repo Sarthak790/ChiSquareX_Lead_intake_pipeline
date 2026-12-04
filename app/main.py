@@ -32,7 +32,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="TriageX · Lead Intake & Triage API", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="ShallNotPass · Lead Intake & Triage API", version="0.4.0", lifespan=lifespan)
 app.state.limiter = limiter
 
 # The API is intentionally open and uses no cookies, so a wildcard origin exposes nothing extra.

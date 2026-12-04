@@ -1,4 +1,4 @@
-# <img src="frontend/public/triagex-icon.png" alt="" width="32" align="center" /> TriageX: Messy Lead Intake & Triage Pipeline
+# <img src="frontend/public/app-icon.png" alt="" width="32" align="center" /> ShallNotPass: Messy Lead Intake & Triage Pipeline
 
 Takes messy inbound leads (emails, forms, DMs, transcripts) one at a time, as a CSV, or through a public
 webhook. An LLM extracts structured fields, live DNS and HTTP lookups verify the sender, deterministic

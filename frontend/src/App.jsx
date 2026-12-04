@@ -70,11 +70,11 @@ export default function App() {
         <div className="card-accent border-flow flex items-center justify-between gap-4 px-5 py-3 backdrop-blur-md [--fill:rgb(255_255_255/0.88)]">
           <div className="flex items-center gap-3">
             <div className="group flex h-11 w-11 items-center justify-center rounded-xl border-2 border-brand-200 bg-white shadow-md shadow-brand-600/15 transition-transform duration-300 hover:-rotate-6 hover:scale-105">
-              <img src="/triagex-icon.png" alt="" className="h-8 w-8 drop-shadow-sm" />
+              <img src="/app-icon.png" alt="" className="h-8 w-8 drop-shadow-sm" />
             </div>
             <div>
               <h1 className="bg-gradient-to-r from-brand-700 via-plum-600 to-crimson-600 bg-clip-text text-xl leading-tight font-extrabold tracking-tight text-transparent">
-                TriageX
+                ShallNotPass
               </h1>
               <p className="text-xs text-ink-500">Lead intake · LLM extraction · live verification · deterministic routing · human review</p>
             </div>
