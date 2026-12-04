@@ -55,6 +55,15 @@ ended in `404 model_not_found`. The fallback path remained intact (no loss in th
 yet nothing was extracted either. I enumerated `/models`, switched to `gpt-oss-120b`/`20b`, and,
 since they think before they reply, used `reasoning_effort=low` and increased `max_tokens`.
 
+**A second bug: double-Approve crashed with a 500.** Clicking *Approve* twice on the same lead should
+return `409 Conflict`, but it returned `500`. The approve is a race-safe conditional
+`UPDATE … WHERE status='NEEDS_REVIEW'`; when it matched 0 rows I called `rollback()`, which expires every
+ORM object in the session. Building the 409 message then read `lead.status`, so SQLAlchemy tried to
+lazy-load the row synchronously inside an async request and raised `MissingGreenlet`.
+*Fix:* I read the lead's status into a plain variable before the `UPDATE` and used that in the error
+message, so nothing touches the expired ORM object after `rollback()`; a second Approve now returns a
+clean `409`.
+
 **In another two weeks.** Move to a real queue to go above a single instance; pin connections to the
 approved IP (DNS rebinding); fuzzy dedup; a labeled evaluation dataset to tweak the 0.75 threshold;
 signed outbound webhooks.
