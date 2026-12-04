@@ -9,7 +9,7 @@ from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import batches, error_response, ingest, leads, limiter
+from app.api import batches, error_response, ingest, leads, limiter, settings
 from app.config import get_settings
 from app.db import SessionLocal, init_db
 from app.pipeline.orchestrator import resume_stuck_leads
@@ -74,6 +74,7 @@ async def _unhandled(request: Request, exc: Exception):
 app.include_router(ingest.router)
 app.include_router(batches.router)
 app.include_router(leads.router)
+app.include_router(settings.router)
 
 
 @app.get("/healthz")
