@@ -80,7 +80,7 @@ uvicorn app.main:app --reload   # http://localhost:8000
 
 Frontend hot reload: `cd frontend && npm run dev` (proxies `/api` to :8000).
 
-**Tests** (offline: fake LLM, stubbed enrichment, temp DB): `pytest` (98 tests).
+**Tests** (offline: fake LLM, stubbed enrichment, temp DB): `pytest` (100 tests).
 
 ## Deploy (Render + Supabase, free)
 
