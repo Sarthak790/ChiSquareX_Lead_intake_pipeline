@@ -14,6 +14,17 @@ const FILTERS = [
   ["REJECTED", "Rejected", "border-crimson-600 bg-crimson-600 text-white shadow-crimson-600/30", "bg-crimson-500"],
 ];
 
+// One-line feature chips under the header subtitle: [label, colours]
+const FEATURES = [
+  ["⚡ Groq-powered LLM extraction", "border-brand-200 bg-brand-50 text-brand-700"],
+  ["🧾 Schema-validated, no hallucinations", "border-plum-200 bg-plum-50 text-plum-700"],
+  ["🌐 Live DNS/MX & website checks", "border-sage-200 bg-sage-50 text-sage-700"],
+  ["⚖️ Deterministic routing", "border-steel-200 bg-steel-50 text-steel-700"],
+  ["👤 Human review queue", "border-ochre-200 bg-ochre-50 text-ochre-700"],
+  ["🔗 Webhooks with retry", "border-crimson-200 bg-crimson-50 text-crimson-700"],
+  ["🛡️ SSRF-safe", "border-ink-300 bg-ink-50 text-ink-700"],
+];
+
 // [label, count key, card classes, value colour]
 const STATS = [
   ["Total leads", "ALL", "border-brand-400 from-brand-50", "text-brand-700"],
@@ -76,9 +87,15 @@ export default function App() {
               <h1 className="bg-gradient-to-r from-brand-700 via-plum-600 to-crimson-600 bg-clip-text text-xl leading-tight font-extrabold tracking-tight text-transparent">
                 ShallNotPass
               </h1>
-              <p className="text-xs text-ink-500 italic" title="Lead intake · LLM extraction · live verification · deterministic routing · human review">
-                You shall not pass… unless you're a qualified lead.
-              </p>
+              <p className="text-xs text-ink-500 italic">You shall not pass… unless you're a qualified lead.</p>
+              <ul className="mt-1.5 hidden flex-wrap gap-1.5 md:flex">
+                {FEATURES.map(([label, cls]) => (
+                  <li key={label}
+                    className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold whitespace-nowrap transition-transform duration-200 hover:-translate-y-px ${cls}`}>
+                    {label}
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -112,7 +129,7 @@ export default function App() {
         </div>
 
         <div className="grid gap-5 lg:grid-cols-[380px_1fr]">
-          <div className="lg:sticky lg:top-28 lg:self-start">
+          <div className="lg:sticky lg:top-36 lg:self-start">
             <IntakePanel onIngested={refresh} onOpenLead={setOpenId} />
           </div>
 
