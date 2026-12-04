@@ -1,10 +1,20 @@
-"""FastAPI entrypoint. Routers, static frontend and batch resume are wired in later steps."""
+"""FastAPI entrypoint: routers, uniform error handling, rate limiting, request-size guard."""
+import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api import error_response, ingest, limiter
+from app.config import get_settings
 from app.db import SessionLocal, init_db
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("app")
 
 
 @asynccontextmanager
@@ -13,7 +23,49 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Messy Lead Intake & Triage Pipeline", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Messy Lead Intake & Triage Pipeline", version="0.2.0", lifespan=lifespan)
+app.state.limiter = limiter
+
+# The API is intentionally open and uses no cookies, so a wildcard origin exposes nothing extra.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+@app.middleware("http")
+async def limit_request_size(request: Request, call_next):
+    """Reject oversized bodies before reading them (CSV uploads get a larger allowance)."""
+    s = get_settings()
+    limit = s.csv_max_bytes + 64 * 1024 if request.url.path.startswith("/api/batches") else s.max_request_bytes
+    length = request.headers.get("content-length")
+    if length and length.isdigit() and int(length) > limit:
+        return error_response(413, f"Request body exceeds {limit} bytes")
+    return await call_next(request)
+
+
+# ---------------------------------------------------------------- uniform {"error": ...} responses
+@app.exception_handler(RateLimitExceeded)
+async def _rate_limited(request: Request, exc: RateLimitExceeded):
+    return error_response(429, f"Rate limit exceeded ({exc.detail}). Slow down and retry.")
+
+
+@app.exception_handler(RequestValidationError)
+async def _invalid(request: Request, exc: RequestValidationError):
+    details = [{"field": ".".join(str(p) for p in e.get("loc", ())), "message": e.get("msg")} for e in exc.errors()]
+    return error_response(400, "Invalid request", details)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_error(request: Request, exc: StarletteHTTPException):
+    return error_response(exc.status_code, str(exc.detail))
+
+
+@app.exception_handler(Exception)
+async def _unhandled(request: Request, exc: Exception):
+    log.exception("unhandled error on %s %s", request.method, request.url.path)
+    return error_response(500, "Internal server error")
+
+
+# ---------------------------------------------------------------- routes
+app.include_router(ingest.router)
 
 
 @app.get("/healthz")
