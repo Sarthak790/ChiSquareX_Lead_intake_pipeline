@@ -5,15 +5,16 @@ webhook. An LLM extracts structured fields, live DNS and HTTP lookups verify the
 code routes each lead, a human reviews the unclear ones, and qualified leads are POSTed to a
 configurable webhook.
 
-**Live app:** https://YOUR-APP.onrender.com (opens straight onto the dashboard, no login)
-**API docs:** https://YOUR-APP.onrender.com/docs
+- **Live app:** https://lead-triage-ztm0.onrender.com (opens straight onto the dashboard, no login)
+- **API docs:** https://lead-triage-ztm0.onrender.com/docs
+- **Webhook:** `POST https://lead-triage-ztm0.onrender.com/api/ingest`
 
 > Free-tier note: if the app has been idle, the first request can take ~30–50 s while Render wakes it.
 
 ## Try the webhook
 
 ```bash
-curl -X POST https://YOUR-APP.onrender.com/api/ingest \
+curl -X POST https://lead-triage-ztm0.onrender.com/api/ingest \
   -H "Content-Type: application/json" \
   -d '{"source": "email", "raw_text": "Hello, I am Priya from Razorpay (priya@razorpay.com). We want a demo of your AI agents for our support team, budget about $20k, ideally this month."}'
 ```
@@ -27,7 +28,7 @@ curl -X POST https://YOUR-APP.onrender.com/api/ingest \
 
 ```bash
 # 400 example
-curl -i -X POST https://YOUR-APP.onrender.com/api/ingest -H "Content-Type: application/json" -d '{"source":"email","raw_text":""}'
+curl -i -X POST https://lead-triage-ztm0.onrender.com/api/ingest -H "Content-Type: application/json" -d '{"source":"email","raw_text":""}'
 ```
 
 ## How it works
@@ -51,7 +52,9 @@ every stage → lead_events (the audit trace shown when you click a lead)
 | NEEDS_REVIEW | everything else: low confidence, free email, SUPPORT, missing contact, failed lookups, LLM failure, suspected prompt injection |
 
 > Enrichment is real. A lead whose domain doesn't exist (e.g. the spec's `acmelogistics.io`) is
-> honestly routed to **NEEDS_REVIEW** with the DNS error shown in its trace.
+> honestly routed to **NEEDS_REVIEW** with the DNS error shown in its trace. Sites behind a bot
+> wall (e.g. Cloudflare) answer `403` with a title like *"Just a moment..."*. That response still
+> proves the site exists, so `401/403/405/429` count as live.
 
 **Stack:** FastAPI · SQLAlchemy (async) · Supabase Postgres · Groq · dnspython · httpx · React + Vite + Tailwind · Docker on Render (free tier).
 
@@ -68,6 +71,7 @@ every stage → lead_events (the audit trace shown when you click a lead)
 | PATCH | `/api/leads/{id}` | edit extracted fields (NEEDS_REVIEW only) |
 | POST | `/api/leads/{id}/approve` · `/reject` · `/retry-webhook` | review actions |
 | GET/PUT | `/api/settings` · POST `/api/settings/test` | outbound webhook URL |
+| GET | `/api/settings/deliveries?failed_only=true` | delivery log across all leads |
 
 ## Run locally
 
