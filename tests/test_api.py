@@ -100,6 +100,35 @@ def test_settings_reject_unsafe_webhook(client):
     assert client.put("/api/settings", json={"outbound_webhook_url": ""}).json()["outbound_webhook_url"] is None
 
 
+def test_delivery_log_lists_failures_across_leads(client, uniq):
+    client.put("/api/settings", json={"outbound_webhook_url": ""})
+    lead = client.post("/api/ingest", json={"raw_text": f"Need a build, fay@corp-{uniq()}.com"}).json()
+    assert lead["status"] == "AUTO_QUALIFIED"
+    log = wait_for(lambda: [d for d in client.get("/api/settings/deliveries?failed_only=true").json()
+                            if d["lead_id"] == lead["lead_id"]])
+    entry = log[0]
+    assert entry["success"] is False and entry["resolved"] is False
+    assert entry["error"] == "no outbound webhook URL configured"
+    assert entry["lead_status"] == "AUTO_QUALIFIED" and entry["trigger"] == "auto"
+    assert all(not d["success"] for d in client.get("/api/settings/deliveries?failed_only=true").json())
+
+
+def test_discord_and_slack_payloads_carry_structured_json():
+    import json as _json
+    from app.pipeline.deliver import adapt_for_destination
+    payload = {"lead_id": "L1", "status": "AUTO_QUALIFIED", "source": "email", "routing_reason": "ok",
+               "extracted": {"company_name": "Acme", "email": "a@acme.io", "intent": "SALES", "summary": "x" * 3000},
+               "enrichment": {"domain_valid": True}}
+    discord = adapt_for_destination("https://discord.com/api/webhooks/1/abc", payload)["content"]
+    slack = adapt_for_destination("https://hooks.slack.com/services/T/B/X", payload)["text"]
+    for text in (discord, slack):
+        assert len(text) <= 2000 and "```json" in text and '"lead_id"' in text
+    assert adapt_for_destination("https://webhook.site/x", payload) is payload  # generic: raw JSON
+    short = {**payload, "extracted": {**payload["extracted"], "summary": "short"}}
+    blob = adapt_for_destination("https://discord.com/api/webhooks/1/abc", short)["content"].split("```json\n")[1].rstrip("`\n")
+    assert _json.loads(blob)["extracted"]["company_name"] == "Acme"  # parseable when it fits
+
+
 def test_csv_batch_end_to_end(client, uniq):
     u = uniq()
     csv_text = (f"source,raw_text,external_id\n"

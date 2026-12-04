@@ -12,6 +12,7 @@ manual Retry button. Every attempt is stored in webhook_deliveries for the trace
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import time
 from typing import Optional
@@ -49,19 +50,32 @@ def build_payload(lead: Lead) -> dict:
 
 
 def adapt_for_destination(url: str, payload: dict) -> dict:
+    """Generic URLs get the structured lead JSON as-is. Discord/Slack only accept their own
+    message shapes, so they get a readable summary PLUS the structured JSON in a code block."""
     host = (httpx.URL(url).host or "").lower()
     is_discord = host.endswith(("discord.com", "discordapp.com")) and "/api/webhooks/" in url
     is_slack = host == "hooks.slack.com"
     if not (is_discord or is_slack):
         return payload
     x = payload.get("extracted") or {}
-    text = (
+    header = (
         f"New lead {payload['status']}: {x.get('company_name') or 'Unknown company'} "
         f"({x.get('email') or 'no email'})\n"
         f"Intent: {x.get('intent')} | Urgency: {x.get('urgency')} | Budget: {x.get('budget') or 'n/a'}\n"
-        f"{x.get('summary') or ''}\n"
-        f"Reason: {payload.get('routing_reason')}\nLead ID: {payload['lead_id']}"
-    )[:1900]  # Discord caps content at 2000 chars
+        f"Reason: {payload.get('routing_reason')}\n"
+    )
+    structured = {
+        "lead_id": payload["lead_id"], "status": payload["status"], "source": payload.get("source"),
+        "extracted": {k: x.get(k) for k in ("contact_name", "email", "company_name", "company_domain",
+                                            "intent", "urgency", "budget", "confidence_score", "summary")},
+        "enrichment": payload.get("enrichment"),
+    }
+    blob = json.dumps(structured, indent=1, ensure_ascii=False)
+    budget = 1900 - len(header) - 12  # Discord caps content at 2000 chars
+    if len(blob) > budget:  # keep the most important part if a long summary/enrichment overflows
+        structured.pop("enrichment", None)
+        blob = json.dumps(structured, separators=(",", ":"), ensure_ascii=False)[:budget]
+    text = f"{header}```json\n{blob}\n```"
     return {"content": text} if is_discord else {"text": text}
 
 
