@@ -9,9 +9,10 @@ from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import error_response, ingest, limiter
+from app.api import batches, error_response, ingest, limiter
 from app.config import get_settings
 from app.db import SessionLocal, init_db
+from app.pipeline.orchestrator import resume_stuck_leads
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("app")
@@ -20,6 +21,11 @@ log = logging.getLogger("app")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    # Finish work interrupted by a restart/sleep (Render free tier): DB rows are the queue.
+    n_batches = await batches.resume_unfinished_batches()
+    n_leads = await resume_stuck_leads()
+    if n_batches or n_leads:
+        log.info("resumed %d batch(es) and %d stuck lead(s)", n_batches, n_leads)
     yield
 
 
@@ -66,6 +72,7 @@ async def _unhandled(request: Request, exc: Exception):
 
 # ---------------------------------------------------------------- routes
 app.include_router(ingest.router)
+app.include_router(batches.router)
 
 
 @app.get("/healthz")

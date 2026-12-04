@@ -139,8 +139,21 @@ async def _run_pipeline(s: AsyncSession, lead: Lead) -> None:
     await s.commit()
 
 
+_in_flight: Set[str] = set()  # lead ids currently being processed in this process
+
+
 async def process_lead(lead_id: str, deliver_inline: bool = False) -> None:
-    """Run the full pipeline for a stored lead. Never raises."""
+    """Run the full pipeline for a stored lead. Never raises. No-op if already running."""
+    if lead_id in _in_flight:  # check+add has no await between them, so it is atomic in asyncio
+        return
+    _in_flight.add(lead_id)
+    try:
+        await _process_lead(lead_id, deliver_inline)
+    finally:
+        _in_flight.discard(lead_id)
+
+
+async def _process_lead(lead_id: str, deliver_inline: bool) -> None:
     async with SessionLocal() as s:
         lead = await s.get(Lead, lead_id)
         if lead is None:
@@ -174,10 +187,20 @@ async def ingest(req: IngestRequest, *, batch_id: Optional[str] = None, channel:
     """Store, dedupe and (if new) process a lead. Returns the final lead and the duplicate flag."""
     async with SessionLocal() as s:
         lead, duplicate = await create_or_get_lead(s, req, batch_id=batch_id, channel=channel)
-    if not duplicate:
+    # A duplicate still stuck in RECEIVED was interrupted (e.g. restart mid-batch): finish it now.
+    if not duplicate or lead.status == LeadStatus.RECEIVED.value:
         await process_lead(lead.id, deliver_inline=deliver_inline)
     async with SessionLocal() as s:
         return await s.get(Lead, lead.id), duplicate
+
+
+async def resume_stuck_leads() -> int:
+    """On startup: leads left in RECEIVED by a crash/restart are re-run (single instance assumed)."""
+    async with SessionLocal() as s:
+        ids = (await s.execute(select(Lead.id).where(Lead.status == LeadStatus.RECEIVED.value))).scalars().all()
+    for lead_id in ids:
+        spawn(process_lead(lead_id))
+    return len(ids)
 
 
 def lead_to_out(lead: Lead, duplicate: bool = False) -> LeadOut:
