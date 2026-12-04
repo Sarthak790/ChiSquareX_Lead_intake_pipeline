@@ -6,11 +6,33 @@ lead undergoes *store → pre-filter → LLM extract → ground → enrich → r
 before any outbound API call, failing into `NEEDS_REVIEW` if any step fails. The LLM generates
 proof; the software makes the decisions.
 
-**1. CSV concurrent handling, rate limiting.** In the absence of any worker dynos, `batch_rows` is the
-queue; the file is first validated, each row is marked `PENDING`, and the API responds `202`. A semaphore
-handles 3 rows at once, as does a global limiter for Groq, keeping it within its requests-per-minute
-limit; 429 responses cause it to back off. A bad row fails with its line number, but processing continues
-for others.
+**1. Batch CSV concurrency & rate limits.** In the absence of any worker dynos, `batch_rows` is the
+queue: the whole file is validated first (UTF-8, `source`/`raw_text` headers, ≤ 1 MB, ≤ 200 rows), every
+row is saved as `PENDING`, and the API responds `202` straight away instead of holding the request open
+while 25–50 rows are processed.
+
+*Not hitting the LLM limit.* Groq's free tier caps requests per minute per model (around 30), so a 50-row
+file fired at once would get 429s. Every Groq call goes through one process-wide token bucket capped at 25/min, shared by
+CSV, UI and webhook traffic, so a batch can't starve live webhooks and they can't push the batch over the
+limit. Calls are also avoided where possible: spam/gibberish is rejected by code before the LLM, and
+duplicates (within the file or from earlier) are answered from the database. If a 429 still arrives, the
+call waits for `Retry-After` (2–15 s) and then goes to the fallback model, which has its own quota.
+Worst case, 50 rows take about 2 minutes, paced by the bucket instead of failing.
+
+*Not hitting DNS/HTTP limits.* A semaphore lets only 3 rows run at once, so only 3 rows' worth of DNS
+lookups (MX, plus the SSRF check's resolve) and website requests are ever in flight. Every row checks a different domain, so no single site or resolver
+is hammered. Each lookup is bounded (DNS 3 s, HTTP 5 s, ≤ 3 redirects, 64 KB read), so a slow domain
+holds one of the 3 slots for seconds at most and is logged in `enrichment_errors`, not retried in a loop.
+More than 3 at once would not speed anything up, because the LLM bucket is the bottleneck.
+
+*Surfacing partial failures.* A partial failure never aborts the file. File-level problems (bad headers,
+encoding, size) are a `400` with a clear message before anything runs. Row-level problems (empty
+`raw_text`, extra columns) mark only that row `FAILED` with its line number, and the rest are processed.
+The upload response already reports `queued` vs `rejected_rows`. The UI then polls `/api/batches/{id}`
+every 1.2 s and shows a progress bar, counts of done/duplicate/failed, and a per-row table with each
+row's error or resulting lead status (clicking opens the lead's full trace). A row whose LLM or
+enrichment step failed is not lost: it becomes a `NEEDS_REVIEW` lead with the reason. If the server
+restarts mid-batch, unfinished rows go back to `PENDING` and resume automatically.
 
 **2. Duplicates.** `sha256` of the lowercase, whitespace-collapse of the `raw_text` under a UNIQUE index,
 and `source + external_id`. No source included, so any input of the same text through the UI, CSV, or
