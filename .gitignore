@@ -1,0 +1,29 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local dev database
+*.db
+*.sqlite3
+
+# Frontend build output / deps
+node_modules/
+frontend/dist/
+app/static/
+
+# Assignment brief (not ours to publish)
+*.pdf
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

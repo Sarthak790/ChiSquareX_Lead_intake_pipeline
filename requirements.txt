@@ -1,0 +1,25 @@
+# Web framework
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9      # CSV file uploads
+
+# Validation / config
+pydantic>=2.7,<3.0
+pydantic-settings>=2.3
+
+# Database (Supabase Postgres in prod, SQLite locally/tests)
+sqlalchemy[asyncio]>=2.0.30
+asyncpg>=0.29
+aiosqlite>=0.20
+
+# Outbound calls: Groq (OpenAI-compatible REST), website checks, webhooks
+httpx>=0.27
+dnspython>=2.6
+
+# Throttling
+aiolimiter>=1.1              # Groq requests-per-minute limit
+slowapi>=0.1.9               # inbound rate limit on the open /api/ingest
+
+# Tests
+pytest>=8.0
+pytest-asyncio>=0.23
