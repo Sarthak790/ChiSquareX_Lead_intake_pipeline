@@ -76,7 +76,9 @@ export default function App() {
               <h1 className="bg-gradient-to-r from-brand-700 via-plum-600 to-crimson-600 bg-clip-text text-xl leading-tight font-extrabold tracking-tight text-transparent">
                 ShallNotPass
               </h1>
-              <p className="text-xs text-ink-500">Lead intake · LLM extraction · live verification · deterministic routing · human review</p>
+              <p className="text-xs text-ink-500 italic" title="Lead intake · LLM extraction · live verification · deterministic routing · human review">
+                You shall not pass… unless you're a qualified lead.
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
